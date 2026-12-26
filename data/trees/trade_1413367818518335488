@@ -1,0 +1,26 @@
+digraph "Trade 1413367818518335488: KEJUP gets Javonte Williams, 2027 Rd3 (ChosenOneFF) || godstoness gets Justin Herbert" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="Trade 1413367818518335488: KEJUP gets Javonte Williams, 2027 Rd3 (ChosenOneFF)\n|| godstoness gets Justin Herbert" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_p_988 [label="Javonte Williams
+[godstoness]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2868 [label="2027 Rd3
+(orig ChosenOneFF)
+[KEJUP] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_67 [label="Justin Herbert
+[KEJUP]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	trade_2865 [label="TRADE S2026 W4 KEJUP gets Javonte\nWilliams, 2027 Rd3 (ChosenOneFF) ||\ngodstoness gets Justin Herbert" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_p_2866 [label="Justin Herbert
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_1663 [label="2027 Rd3
+(orig ChosenOneFF)
+[godstoness]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2867 [label="Javonte Williams
+[KEJUP] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_988 -> trade_2865 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_67 -> trade_2865 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_2865 -> hold_p_2866 [color="#339933" penwidth=1.5 style=bold]
+	trade_2865 -> hold_p_2867 [color="#339933" penwidth=1.5 style=bold]
+	trade_2865 -> hold_dk_2868 [color="#339933" penwidth=1.5 style=bold]
+	hold_dk_1663 -> trade_2865 [color="#CC3333" penwidth=1.5 style=bold]
+}

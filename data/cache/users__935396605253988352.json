@@ -1,0 +1,155 @@
+[
+  {
+    "avatar": "b5bdf29c980b658b1ba5cf342d302597",
+    "display_name": "joshtan77",
+    "is_bot": null,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "allow_sms": "on",
+      "mention_pn": "on"
+    },
+    "settings": null,
+    "user_id": "82192725407318016"
+  },
+  {
+    "avatar": "0bf915034abf901925c511e430dc1a0c",
+    "display_name": "ChosenOneFF",
+    "is_bot": false,
+    "is_owner": true,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "avatar": "https://sleepercdn.com/uploads/9d527a71aae1ae96fd4c397d4d639aa7",
+      "mention_pn": "on",
+      "team_name": "Maybe Next Year"
+    },
+    "settings": null,
+    "user_id": "567086912327499776"
+  },
+  {
+    "avatar": "15d7cf259bc30eab8f6120f45f652fb6",
+    "display_name": "KEJUP",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "allow_sms": "on",
+      "avatar": "https://sleepercdn.com/uploads/bd157f8c58eb417cf534ba86cdc3614f",
+      "mention_pn": "on",
+      "team_name": "NFL Retirement Community"
+    },
+    "settings": null,
+    "user_id": "724379470936481792"
+  },
+  {
+    "avatar": "b319fdf8b7b5b0359d3c78622ba4d70c",
+    "display_name": "ochobrento",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "mention_pn": "on",
+      "team_name": "Big LIGMA Guy"
+    },
+    "settings": null,
+    "user_id": "734479897120133120"
+  },
+  {
+    "avatar": "96efab8057f1be4dddc6497b55ec4a26",
+    "display_name": "godstoness",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "mention_pn": "on"
+    },
+    "settings": null,
+    "user_id": "865862867654717440"
+  },
+  {
+    "avatar": "15d7cf259bc30eab8f6120f45f652fb6",
+    "display_name": "JTRocketman",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "allow_sms": "on",
+      "avatar": "https://sleepercdn.com/uploads/ca5611a9b366eeb183618f98a26aad46.jpg",
+      "mention_pn": "on",
+      "team_name": "Playoffs? I sleep"
+    },
+    "settings": null,
+    "user_id": "867003676286377984"
+  },
+  {
+    "avatar": "4f4090e5e9c3941414db40a871e3e909",
+    "display_name": "rd1223",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "allow_sms": "on",
+      "archived": "off",
+      "avatar": "https://sleepercdn.com/uploads/420a602f4da32a845484f5a45d5abb40.jpg",
+      "mention_pn": "on",
+      "show_mascots": "off",
+      "team_name": "Chasing a Burrowed Dream "
+    },
+    "settings": null,
+    "user_id": "872740556583948288"
+  },
+  {
+    "avatar": "b3338675f635c2c1f42b469621d38ec6",
+    "display_name": "JYoungbauer",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "allow_sms": "on",
+      "avatar": "https://sleepercdn.com/uploads/8e560ba4128c96faa775ca53ef97cc03.jpg",
+      "mention_pn": "on",
+      "show_mascots": "off",
+      "team_name": "To Infinity and Bijan"
+    },
+    "settings": null,
+    "user_id": "915424170270662656"
+  },
+  {
+    "avatar": "82aec8e811b839b8ec25d7b458afd57b",
+    "display_name": "ryguy71096",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "avatar": "https://sleepercdn.com/uploads/112805998cb8afaa31a2a0ac0fb47b34.jpg",
+      "mention_pn": "on",
+      "team_name": "Russell Cooks"
+    },
+    "settings": null,
+    "user_id": "936335934017081344"
+  },
+  {
+    "avatar": "82aec8e811b839b8ec25d7b458afd57b",
+    "display_name": "OdellPeckham",
+    "is_bot": false,
+    "is_owner": null,
+    "league_id": "935396605253988352",
+    "metadata": {
+      "allow_pn": "on",
+      "avatar": "https://sleepercdn.com/uploads/9fb33b870f8491f54e6add04a51024c9.jpg",
+      "mention_pn": "on",
+      "team_name": "Thug Thimathome"
+    },
+    "settings": null,
+    "user_id": "949482973613748224"
+  }
+]

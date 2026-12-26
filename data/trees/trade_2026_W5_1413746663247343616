@@ -1,0 +1,28 @@
+digraph "S2026 W5: ochobrento gets 2028 Rd2 (ChosenOneFF) || FriedOysterCult gets Romeo Doubs, 2027 Rd4 (JYoungbauer)" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W5: ochobrento gets 2028 Rd2 (ChosenOneFF) || FriedOysterCult gets Romeo\nDoubs, 2027 Rd4 (JYoungbauer)" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	trade_2888 [label="TRADE S2026 W5 ochobrento gets 2028 Rd2\n(ChosenOneFF) || FriedOysterCult gets\nRomeo Doubs, 2027 Rd4 (JYoungbauer)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_dk_2890 [label="2028 Rd2
+(orig ChosenOneFF)
+[ochobrento] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2891 [label="2027 Rd4
+(orig JYoungbauer)
+[FriedOysterCult] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2321 [label="2027 Rd4
+(orig JYoungbauer)
+[ochobrento]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2470 [label="2028 Rd2
+(orig ChosenOneFF)
+[FriedOysterCult]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2889 [label="Romeo Doubs
+[FriedOysterCult] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_367 [label="Romeo Doubs
+[ochobrento]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	trade_2888 -> hold_p_2889 [color="#339933" penwidth=1.5 style=bold]
+	trade_2888 -> hold_dk_2890 [color="#339933" penwidth=1.5 style=bold]
+	trade_2888 -> hold_dk_2891 [color="#339933" penwidth=1.5 style=bold]
+	hold_dk_2321 -> trade_2888 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_dk_2470 -> trade_2888 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_367 -> trade_2888 [color="#CC3333" penwidth=1.5 style=bold]
+}

@@ -1,0 +1,52 @@
+digraph "S2026 W1: ChosenOneFF gets Kyle Monangai, Chris Brazzell II, Eli Raridon || ryguy71096 gets Tre' Harris, Jonah" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W1: ChosenOneFF gets Kyle Monangai, Chris Brazzell II, Eli Raridon ||\nryguy71096 gets Tre' Harris, Jonah" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_dk_2700 [label="2029 Rd4
+(orig ChosenOneFF)
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2593 [label="Chris Brazzell II
+[ryguy71096]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_1989 [label="Tre' Harris
+[ChosenOneFF]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2699 [label="2029 Rd3
+(orig ChosenOneFF)
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2701 [label="2028 Rd2
+(orig KEJUP)
+[rd1223] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2698 [label="Eli Raridon
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2697 [label="Chris Brazzell II
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2484 [label="2028 Rd2
+(orig KEJUP)
+[ryguy71096]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2579 [label="Jonah Coleman
+[ChosenOneFF]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2052 [label="Kyle Monangai
+[ryguy71096]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2655 [label="Eli Raridon
+[rd1223]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2695 [label="Kyle Monangai
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	trade_2693 [label="TRADE S2026 W1 ChosenOneFF gets Kyle\nMonangai, Chris Brazzell II, Eli Raridon\n|| ryguy71096 gets Tre' Harris, Jonah\nColeman, 2029 Rd3 (ChosenOneFF), 2029\nRd4 (ChosenOneFF) || rd1223 gets 2028\nRd2 (KEJUP)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_p_2694 [label="Tre' Harris
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2696 [label="Jonah Coleman
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2593 -> trade_2693 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_1989 -> trade_2693 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_dk_2484 -> trade_2693 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_2579 -> trade_2693 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_2052 -> trade_2693 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_2655 -> trade_2693 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_2693 -> hold_p_2694 [color="#339933" penwidth=1.5 style=bold]
+	trade_2693 -> hold_p_2695 [color="#339933" penwidth=1.5 style=bold]
+	trade_2693 -> hold_p_2696 [color="#339933" penwidth=1.5 style=bold]
+	trade_2693 -> hold_p_2697 [color="#339933" penwidth=1.5 style=bold]
+	trade_2693 -> hold_p_2698 [color="#339933" penwidth=1.5 style=bold]
+	trade_2693 -> hold_dk_2699 [color="#339933" penwidth=1.5 style=bold]
+	trade_2693 -> hold_dk_2700 [color="#339933" penwidth=1.5 style=bold]
+	trade_2693 -> hold_dk_2701 [color="#339933" penwidth=1.5 style=bold]
+}

@@ -1,0 +1,56 @@
+digraph "S2026 W1: ChosenOneFF gets 2026 Rd4 (FriedOysterCult), 2026 Rd1 (KEJUP), 2026 Rd1 (godstoness) || ryguy71096 g" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W1: ChosenOneFF gets 2026 Rd4 (FriedOysterCult), 2026 Rd1 (KEJUP), 2026\nRd1 (godstoness) || ryguy71096 g" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_dk_2642 [label="2026 Rd2
+(orig joshtan77)
+2.03: Ty Simpson
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2255 [label="2026 Rd1
+(orig godstoness)
+1.05: Makai Lemon
+[ryguy71096]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2318 [label="2026 Rd4
+(orig FriedOysterCult)
+4.04: Cole Payton
+[ryguy71096]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2640 [label="2026 Rd1
+(orig KEJUP)
+1.10: Eli Stowers
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2639 [label="2026 Rd4
+(orig FriedOysterCult)
+4.04: Cole Payton
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2641 [label="2026 Rd1
+(orig joshtan77)
+1.03: Carnell Tate
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2643 [label="2026 Rd1
+(orig godstoness)
+1.05: Makai Lemon
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	trade_2638 [label="TRADE S2026 W1 ChosenOneFF gets 2026 Rd4\n(FriedOysterCult), 2026 Rd1 (KEJUP),\n2026 Rd1 (godstoness) || ryguy71096 gets\n2026 Rd1 (joshtan77), 2026 Rd2\n(joshtan77), $100 FAAB" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_dk_2374 [label="2026 Rd2
+(orig joshtan77)
+2.03: Ty Simpson
+[ChosenOneFF]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_1169 [label="2026 Rd1
+(orig joshtan77)
+1.03: Carnell Tate
+[ChosenOneFF]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2252 [label="2026 Rd1
+(orig KEJUP)
+1.10: Eli Stowers
+[ryguy71096]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2255 -> trade_2638 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_dk_2318 -> trade_2638 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_2638 -> hold_dk_2639 [color="#339933" penwidth=1.5 style=bold]
+	trade_2638 -> hold_dk_2640 [color="#339933" penwidth=1.5 style=bold]
+	trade_2638 -> hold_dk_2641 [color="#339933" penwidth=1.5 style=bold]
+	trade_2638 -> hold_dk_2642 [color="#339933" penwidth=1.5 style=bold]
+	trade_2638 -> hold_dk_2643 [color="#339933" penwidth=1.5 style=bold]
+	hold_dk_2374 -> trade_2638 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_dk_1169 -> trade_2638 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_dk_2252 -> trade_2638 [color="#CC3333" penwidth=1.5 style=bold]
+}

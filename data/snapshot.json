@@ -1,0 +1,128 @@
+{
+  "seasons": [
+    {
+      "league_id": "935396605253988352",
+      "season": "2023",
+      "previous_league_id": null,
+      "num_transactions": 336,
+      "num_drafts": 1,
+      "num_rosters": 10
+    },
+    {
+      "league_id": "1048180854138302464",
+      "season": "2024",
+      "previous_league_id": "935396605253988352",
+      "num_transactions": 426,
+      "num_drafts": 1,
+      "num_rosters": 10
+    },
+    {
+      "league_id": "1181547764562169856",
+      "season": "2025",
+      "previous_league_id": "1048180854138302464",
+      "num_transactions": 388,
+      "num_drafts": 1,
+      "num_rosters": 10
+    },
+    {
+      "league_id": "1312920712398254080",
+      "season": "2026",
+      "previous_league_id": "1181547764562169856",
+      "num_transactions": 341,
+      "num_drafts": 1,
+      "num_rosters": 10
+    }
+  ],
+  "franchises": {
+    "1": {
+      "roster_id": 1,
+      "owner_ids": [
+        "567086912327499776"
+      ],
+      "display_names": [
+        "ChosenOneFF"
+      ]
+    },
+    "2": {
+      "roster_id": 2,
+      "owner_ids": [
+        "724379470936481792"
+      ],
+      "display_names": [
+        "KEJUP"
+      ]
+    },
+    "3": {
+      "roster_id": 3,
+      "owner_ids": [
+        "734479897120133120"
+      ],
+      "display_names": [
+        "ochobrento"
+      ]
+    },
+    "4": {
+      "roster_id": 4,
+      "owner_ids": [
+        "936335934017081344"
+      ],
+      "display_names": [
+        "ryguy71096"
+      ]
+    },
+    "5": {
+      "roster_id": 5,
+      "owner_ids": [
+        "82192725407318016"
+      ],
+      "display_names": [
+        "joshtan77"
+      ]
+    },
+    "6": {
+      "roster_id": 6,
+      "owner_ids": [
+        "867003676286377984"
+      ],
+      "display_names": [
+        "JTRocketman"
+      ]
+    },
+    "7": {
+      "roster_id": 7,
+      "owner_ids": [
+        "872740556583948288"
+      ],
+      "display_names": [
+        "rd1223"
+      ]
+    },
+    "8": {
+      "roster_id": 8,
+      "owner_ids": [
+        "915424170270662656"
+      ],
+      "display_names": [
+        "JYoungbauer"
+      ]
+    },
+    "9": {
+      "roster_id": 9,
+      "owner_ids": [
+        "865862867654717440"
+      ],
+      "display_names": [
+        "godstoness"
+      ]
+    },
+    "10": {
+      "roster_id": 10,
+      "owner_ids": [
+        "949482973613748224"
+      ],
+      "display_names": [
+        "FriedOysterCult"
+      ]
+    }
+  }
+}

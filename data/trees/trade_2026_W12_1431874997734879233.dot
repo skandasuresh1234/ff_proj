@@ -1,0 +1,30 @@
+digraph "S2026 W12: JYoungbauer gets Tee Higgins || FriedOysterCult gets Jayden Reed, 2027 Rd1 (JTRocketman), 2028 Rd3 (" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W12: JYoungbauer gets Tee Higgins || FriedOysterCult gets Jayden Reed,\n2027 Rd1 (JTRocketman), 2028 Rd3 (" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_dk_3008 [label="2028 Rd3
+(orig JYoungbauer)
+[FriedOysterCult] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_1141 [label="Jayden Reed
+[JYoungbauer]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_3006 [label="Tee Higgins
+[JYoungbauer] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2240 [label="Tee Higgins
+[FriedOysterCult]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_1837 [label="2027 Rd1
+(orig JTRocketman)
+[JYoungbauer]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_3007 [label="2027 Rd1
+(orig JTRocketman)
+[FriedOysterCult] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	trade_3004 [label="TRADE S2026 W12 JYoungbauer gets Tee\nHiggins || FriedOysterCult gets Jayden\nReed, 2027 Rd1 (JTRocketman), 2028 Rd3\n(JYoungbauer)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_p_3005 [label="Jayden Reed
+[FriedOysterCult] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_1141 -> trade_3004 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_2240 -> trade_3004 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_dk_1837 -> trade_3004 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_3004 -> hold_p_3005 [color="#339933" penwidth=1.5 style=bold]
+	trade_3004 -> hold_p_3006 [color="#339933" penwidth=1.5 style=bold]
+	trade_3004 -> hold_dk_3007 [color="#339933" penwidth=1.5 style=bold]
+	trade_3004 -> hold_dk_3008 [color="#339933" penwidth=1.5 style=bold]
+}

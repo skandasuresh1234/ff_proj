@@ -1,0 +1,441 @@
+{
+  "nodes": [
+    {
+      "id": "hold_dk_1710",
+      "node_type": "asset_holding",
+      "asset_type": "draft_pick",
+      "roster_id": 10,
+      "pick_key": "2028_R2_1",
+      "pick_season": "2028",
+      "pick_round": 2,
+      "pick_original_roster": 1,
+      "acquired_via": "trade_1708",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "FriedOysterCult",
+      "resolution": {
+        "resolved": false,
+        "draft_slot": null,
+        "overall_pick": null,
+        "player": null,
+        "selecting_roster_id": null,
+        "ambiguous": false,
+        "notes": "Draft not yet completed or not found"
+      },
+      "disposed_via": "trade_2048"
+    },
+    {
+      "id": "hold_dk_1340",
+      "node_type": "asset_holding",
+      "asset_type": "draft_pick",
+      "roster_id": 6,
+      "pick_key": "2026_R2_9",
+      "pick_season": "2026",
+      "pick_round": 2,
+      "pick_original_roster": 9,
+      "acquired_via": "trade_1337",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "JTRocketman",
+      "resolution": {
+        "resolved": true,
+        "draft_slot": "2.05",
+        "overall_pick": 15,
+        "player": "Chris Bell",
+        "selecting_roster_id": 10,
+        "ambiguous": false,
+        "notes": ""
+      },
+      "disposed_via": "trade_1708"
+    },
+    {
+      "id": "hold_dk_2051",
+      "node_type": "asset_holding",
+      "asset_type": "draft_pick",
+      "roster_id": 10,
+      "pick_key": "2027_R4_8",
+      "pick_season": "2027",
+      "pick_round": 4,
+      "pick_original_roster": 8,
+      "acquired_via": "trade_2048",
+      "season": "2026",
+      "is_terminal": true,
+      "franchise": "FriedOysterCult",
+      "resolution": {
+        "resolved": false,
+        "draft_slot": null,
+        "overall_pick": null,
+        "player": null,
+        "selecting_roster_id": null,
+        "ambiguous": false,
+        "notes": "Draft not yet completed or not found"
+      }
+    },
+    {
+      "id": "hold_p_1709",
+      "node_type": "asset_holding",
+      "asset_type": "player",
+      "roster_id": 6,
+      "player_id": "9226",
+      "player_name": "De'Von Achane",
+      "acquired_via": "trade_1708",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "JTRocketman",
+      "disposed_via": "trade_1708"
+    },
+    {
+      "id": "hold_p_1338",
+      "node_type": "asset_holding",
+      "asset_type": "player",
+      "roster_id": 6,
+      "player_id": "11624",
+      "player_name": "Xavier Worthy",
+      "acquired_via": "trade_1337",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "JTRocketman",
+      "disposed_via": "trade_1337"
+    },
+    {
+      "id": "trade_1708",
+      "node_type": "trade_event",
+      "transaction_id": "1299509306818830336",
+      "season": "2025",
+      "week": 13,
+      "timestamp": 1764195994814,
+      "roster_ids": [
+        6,
+        10
+      ],
+      "description": "Trade between FriedOysterCult, JTRocketman: De'Von Achane \u2192 R6; 2028 Rd2 (orig R1) \u2192 R10; 2026 Rd1 (orig R6) \u2192 R10; 2026 Rd2 (orig R9) \u2192 R10"
+    },
+    {
+      "id": "hold_dk_393",
+      "node_type": "asset_holding",
+      "asset_type": "draft_pick",
+      "roster_id": 1,
+      "pick_key": "2026_R2_9",
+      "pick_season": "2026",
+      "pick_round": 2,
+      "pick_original_roster": 9,
+      "acquired_via": "trade_387",
+      "season": "2023",
+      "is_terminal": false,
+      "franchise": "ChosenOneFF",
+      "resolution": {
+        "resolved": true,
+        "draft_slot": "2.05",
+        "overall_pick": 15,
+        "player": "Chris Bell",
+        "selecting_roster_id": 10,
+        "ambiguous": false,
+        "notes": ""
+      },
+      "disposed_via": "trade_1337"
+    },
+    {
+      "id": "draft_ev_3022",
+      "node_type": "draft_event",
+      "draft_id": "1312920712402448384",
+      "season": "2026",
+      "pick_slot": "1.09",
+      "description": "Draft 2026 pick 1.09: Omar Cooper Jr."
+    },
+    {
+      "id": "hold_p_1343",
+      "node_type": "asset_holding",
+      "asset_type": "player",
+      "roster_id": 3,
+      "player_id": "12526",
+      "player_name": "Tetairoa McMillan",
+      "acquired_via": "trade_1341",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "ochobrento",
+      "disposed_via": "trade_1341"
+    },
+    {
+      "id": "hold_dk_1711",
+      "node_type": "asset_holding",
+      "asset_type": "draft_pick",
+      "roster_id": 10,
+      "pick_key": "2026_R1_6",
+      "pick_season": "2026",
+      "pick_round": 1,
+      "pick_original_roster": 6,
+      "acquired_via": "trade_1708",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "FriedOysterCult",
+      "resolution": {
+        "resolved": true,
+        "draft_slot": "1.09",
+        "overall_pick": 9,
+        "player": "Omar Cooper Jr.",
+        "selecting_roster_id": 10,
+        "ambiguous": false,
+        "notes": ""
+      },
+      "disposed_via": "draft_ev_3022"
+    },
+    {
+      "id": "trade_1341",
+      "node_type": "trade_event",
+      "transaction_id": "1247726943042813952",
+      "season": "2025",
+      "week": 1,
+      "timestamp": 1751853344161,
+      "roster_ids": [
+        1,
+        3
+      ],
+      "description": "Trade between ChosenOneFF, ochobrento: Rome Odunze \u2192 R1; Tetairoa McMillan \u2192 R3"
+    },
+    {
+      "id": "hold_p_2049",
+      "node_type": "asset_holding",
+      "asset_type": "player",
+      "roster_id": 10,
+      "player_id": "8121",
+      "player_name": "Romeo Doubs",
+      "acquired_via": "trade_2048",
+      "season": "2026",
+      "is_terminal": false,
+      "franchise": "FriedOysterCult",
+      "disposed_via": "trade_2048"
+    },
+    {
+      "id": "trade_1337",
+      "node_type": "trade_event",
+      "transaction_id": "1241955690470182912",
+      "season": "2025",
+      "week": 1,
+      "timestamp": 1751842891194,
+      "roster_ids": [
+        1,
+        6
+      ],
+      "description": "Trade between ChosenOneFF, JTRocketman: Xavier Worthy \u2192 R6; Tetairoa McMillan \u2192 R1; 2026 Rd2 (orig R9) \u2192 R6"
+    },
+    {
+      "id": "hold_p_3023",
+      "node_type": "asset_holding",
+      "asset_type": "player",
+      "roster_id": 10,
+      "player_id": "13276",
+      "player_name": "Omar Cooper Jr.",
+      "acquired_via": "draft_ev_3022",
+      "season": "2026",
+      "is_terminal": true,
+      "franchise": "FriedOysterCult"
+    },
+    {
+      "id": "hold_dk_2050",
+      "node_type": "asset_holding",
+      "asset_type": "draft_pick",
+      "roster_id": 3,
+      "pick_key": "2028_R2_1",
+      "pick_season": "2028",
+      "pick_round": 2,
+      "pick_original_roster": 1,
+      "acquired_via": "trade_2048",
+      "season": "2026",
+      "is_terminal": true,
+      "franchise": "ochobrento",
+      "resolution": {
+        "resolved": false,
+        "draft_slot": null,
+        "overall_pick": null,
+        "player": null,
+        "selecting_roster_id": null,
+        "ambiguous": false,
+        "notes": "Draft not yet completed or not found"
+      }
+    },
+    {
+      "id": "trade_2048",
+      "node_type": "trade_event",
+      "transaction_id": "1413746663247343616",
+      "season": "2026",
+      "week": 5,
+      "timestamp": 1791426024773,
+      "roster_ids": [
+        3,
+        10
+      ],
+      "description": "Trade between FriedOysterCult, ochobrento: Romeo Doubs \u2192 R10; 2028 Rd2 (orig R1) \u2192 R3; 2027 Rd4 (orig R8) \u2192 R10"
+    },
+    {
+      "id": "hold_p_1339",
+      "node_type": "asset_holding",
+      "asset_type": "player",
+      "roster_id": 1,
+      "player_id": "12526",
+      "player_name": "Tetairoa McMillan",
+      "acquired_via": "trade_1337",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "ChosenOneFF",
+      "disposed_via": "trade_1341"
+    },
+    {
+      "id": "hold_p_1342",
+      "node_type": "asset_holding",
+      "asset_type": "player",
+      "roster_id": 1,
+      "player_id": "11620",
+      "player_name": "Rome Odunze",
+      "acquired_via": "trade_1341",
+      "season": "2025",
+      "is_terminal": false,
+      "franchise": "ChosenOneFF",
+      "disposed_via": "trade_1341"
+    },
+    {
+      "id": "hold_dk_1712",
+      "node_type": "asset_holding",
+      "asset_type": "draft_pick",
+      "roster_id": 10,
+      "pick_key": "2026_R2_9",
+      "pick_season": "2026",
+      "pick_round": 2,
+      "pick_original_roster": 9,
+      "acquired_via": "trade_1708",
+      "season": "2025",
+      "is_terminal": true,
+      "franchise": "FriedOysterCult",
+      "resolution": {
+        "resolved": true,
+        "draft_slot": "2.05",
+        "overall_pick": 15,
+        "player": "Chris Bell",
+        "selecting_roster_id": 10,
+        "ambiguous": false,
+        "notes": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "hold_dk_1710",
+      "target": "trade_2048",
+      "relation": "traded_away"
+    },
+    {
+      "source": "hold_dk_1340",
+      "target": "trade_1708",
+      "relation": "traded_away"
+    },
+    {
+      "source": "hold_p_1709",
+      "target": "trade_1708",
+      "relation": "dropped_in_trade"
+    },
+    {
+      "source": "hold_p_1338",
+      "target": "trade_1337",
+      "relation": "dropped_in_trade"
+    },
+    {
+      "source": "trade_1708",
+      "target": "hold_p_1709",
+      "relation": "received"
+    },
+    {
+      "source": "trade_1708",
+      "target": "hold_dk_1710",
+      "relation": "received"
+    },
+    {
+      "source": "trade_1708",
+      "target": "hold_dk_1711",
+      "relation": "received"
+    },
+    {
+      "source": "trade_1708",
+      "target": "hold_dk_1712",
+      "relation": "received"
+    },
+    {
+      "source": "hold_dk_393",
+      "target": "trade_1337",
+      "relation": "traded_away"
+    },
+    {
+      "source": "draft_ev_3022",
+      "target": "hold_p_3023",
+      "relation": "drafted"
+    },
+    {
+      "source": "hold_p_1343",
+      "target": "trade_1341",
+      "relation": "dropped_in_trade"
+    },
+    {
+      "source": "hold_dk_1711",
+      "target": "draft_ev_3022",
+      "relation": "consumed_in_draft"
+    },
+    {
+      "source": "trade_1341",
+      "target": "hold_p_1342",
+      "relation": "received"
+    },
+    {
+      "source": "trade_1341",
+      "target": "hold_p_1343",
+      "relation": "received"
+    },
+    {
+      "source": "hold_p_2049",
+      "target": "trade_2048",
+      "relation": "dropped_in_trade"
+    },
+    {
+      "source": "trade_1337",
+      "target": "hold_p_1338",
+      "relation": "received"
+    },
+    {
+      "source": "trade_1337",
+      "target": "hold_p_1339",
+      "relation": "received"
+    },
+    {
+      "source": "trade_1337",
+      "target": "hold_dk_1340",
+      "relation": "received"
+    },
+    {
+      "source": "trade_2048",
+      "target": "hold_p_2049",
+      "relation": "received"
+    },
+    {
+      "source": "trade_2048",
+      "target": "hold_dk_2050",
+      "relation": "received"
+    },
+    {
+      "source": "trade_2048",
+      "target": "hold_dk_2051",
+      "relation": "received"
+    },
+    {
+      "source": "hold_p_1339",
+      "target": "trade_1337",
+      "relation": "dropped_in_trade"
+    },
+    {
+      "source": "hold_p_1339",
+      "target": "trade_1341",
+      "relation": "traded_away"
+    },
+    {
+      "source": "hold_p_1342",
+      "target": "trade_1341",
+      "relation": "dropped_in_trade"
+    }
+  ]
+}

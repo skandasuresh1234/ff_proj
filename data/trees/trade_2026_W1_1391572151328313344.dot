@@ -1,0 +1,38 @@
+digraph "S2026 W1: ChosenOneFF gets Blake Corum, Fernando Mendoza || ochobrento gets Kimani Vidal, Harold Fannin Jr., 2" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W1: ChosenOneFF gets Blake Corum, Fernando Mendoza || ochobrento gets\nKimani Vidal, Harold Fannin Jr., 2" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_p_2233 [label="Harold Fannin Jr.
+[ChosenOneFF]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2561 [label="Fernando Mendoza
+[ochobrento]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_2681 [label="2029 Rd1
+(orig ChosenOneFF)
+[ochobrento] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	trade_2676 [label="TRADE S2026 W1 ChosenOneFF gets Blake\nCorum, Fernando Mendoza || ochobrento\ngets Kimani Vidal, Harold Fannin Jr.,\n2029 Rd1 (ChosenOneFF), 2029 Rd2\n(ChosenOneFF)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_dk_2682 [label="2029 Rd2
+(orig ChosenOneFF)
+[ochobrento] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2679 [label="Harold Fannin Jr.
+[ochobrento] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2328 [label="Kimani Vidal
+[ChosenOneFF]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2677 [label="Blake Corum
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2678 [label="Kimani Vidal
+[ochobrento] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2680 [label="Fernando Mendoza
+[ChosenOneFF] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_1367 [label="Blake Corum
+[ochobrento]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2233 -> trade_2676 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_2561 -> trade_2676 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_2676 -> hold_p_2677 [color="#339933" penwidth=1.5 style=bold]
+	trade_2676 -> hold_p_2678 [color="#339933" penwidth=1.5 style=bold]
+	trade_2676 -> hold_p_2679 [color="#339933" penwidth=1.5 style=bold]
+	trade_2676 -> hold_p_2680 [color="#339933" penwidth=1.5 style=bold]
+	trade_2676 -> hold_dk_2681 [color="#339933" penwidth=1.5 style=bold]
+	trade_2676 -> hold_dk_2682 [color="#339933" penwidth=1.5 style=bold]
+	hold_p_2328 -> trade_2676 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_1367 -> trade_2676 [color="#CC3333" penwidth=1.5 style=bold]
+}

@@ -1,0 +1,50 @@
+digraph "S2026 W13: ryguy71096 gets Josh Allen || godstoness gets Adonai Mitchell, Cam Ward, Shedeur Sanders, 2029 Rd1 (" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W13: ryguy71096 gets Josh Allen || godstoness gets Adonai Mitchell, Cam\nWard, Shedeur Sanders, 2029 Rd1 (" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_p_2496 [label="Adonai Mitchell
+[ryguy71096]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_2239 [label="Shedeur Sanders
+[ryguy71096]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_dk_3047 [label="2029 Rd1
+(orig ryguy71096)
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_3044 [label="Cam Ward
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_3049 [label="2027 Rd1
+(orig godstoness)
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_3043 [label="Adonai Mitchell
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2686 [label="2028 Rd2
+(orig JYoungbauer)
+[ryguy71096]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_63 [label="Josh Allen
+[godstoness]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	trade_3042 [label="TRADE S2026 W13 ryguy71096 gets Josh\nAllen || godstoness gets Adonai\nMitchell, Cam Ward, Shedeur Sanders,\n2029 Rd1 (ryguy71096), 2028 Rd2\n(JYoungbauer), 2027 Rd1 (godstoness)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_dk_2247 [label="2027 Rd1
+(orig godstoness)
+[ryguy71096]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_3046 [label="Josh Allen
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_1967 [label="Cam Ward
+[ryguy71096]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_3045 [label="Shedeur Sanders
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_3048 [label="2028 Rd2
+(orig JYoungbauer)
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2496 -> trade_3042 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_2239 -> trade_3042 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_dk_2686 -> trade_3042 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_63 -> trade_3042 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_3042 -> hold_p_3043 [color="#339933" penwidth=1.5 style=bold]
+	trade_3042 -> hold_p_3044 [color="#339933" penwidth=1.5 style=bold]
+	trade_3042 -> hold_p_3045 [color="#339933" penwidth=1.5 style=bold]
+	trade_3042 -> hold_p_3046 [color="#339933" penwidth=1.5 style=bold]
+	trade_3042 -> hold_dk_3047 [color="#339933" penwidth=1.5 style=bold]
+	trade_3042 -> hold_dk_3048 [color="#339933" penwidth=1.5 style=bold]
+	trade_3042 -> hold_dk_3049 [color="#339933" penwidth=1.5 style=bold]
+	hold_dk_2247 -> trade_3042 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_1967 -> trade_3042 [color="#CC3333" penwidth=1.5 style=bold]
+}

@@ -1,0 +1,62 @@
+digraph "S2026 W4: KEJUP gets Bhayshul Tuten, 2027 Rd4 (ryguy71096) || ryguy71096 gets Jaylen Waddle, 2027 Rd3 (KEJUP)" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W4: KEJUP gets Bhayshul Tuten, 2027 Rd4 (ryguy71096) || ryguy71096 gets\nJaylen Waddle, 2027 Rd3 (KEJUP)" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_dk_2857 [label="2027 Rd3
+(orig KEJUP)
+[ryguy71096]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	trade_2854 [label="TRADE S2026 W4 KEJUP gets Bhayshul\nTuten, 2027 Rd4 (ryguy71096) ||\nryguy71096 gets Jaylen Waddle, 2027 Rd3\n(KEJUP)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_p_1997 [label="Bhayshul Tuten
+[ryguy71096]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_3035 [label="Kyren Williams
+[KEJUP] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2855 [label="Bhayshul Tuten
+[KEJUP] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2856 [label="Jaylen Waddle
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2863 [label="2027 Rd3
+(orig KEJUP)
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2862 [label="2027 Rd2
+(orig FriedOysterCult)
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_3036 [label="2029 Rd2
+(orig KEJUP)
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	trade_3033 [label="TRADE S2026 W12 KEJUP gets Kyren\nWilliams || godstoness gets Malik\nWashington, 2029 Rd2 (KEJUP), 2027 Rd4\n(ryguy71096)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_p_2861 [label="Isaiah Likely
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2864 [label="2027 Rd2
+(orig godstoness)
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2858 [label="2027 Rd4
+(orig ryguy71096)
+[KEJUP]" color="#888888" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_3034 [label="Malik Washington
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_97 [label="Jaylen Waddle
+[KEJUP]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	trade_2859 [label="TRADE S2026 W4 ryguy71096 gets Tre\nTucker, 2027 Rd2 (FriedOysterCult), 2027\nRd2 (godstoness) || godstoness gets\nIsaiah Likely, 2027 Rd3 (KEJUP)" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_p_2860 [label="Tre Tucker
+[ryguy71096] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_3037 [label="2027 Rd4
+(orig ryguy71096)
+[godstoness] (CURRENT)" color="#2E8B57" fillcolor="#50C878" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_dk_2857 -> trade_2859 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_2854 -> hold_p_2855 [color="#339933" penwidth=1.5 style=bold]
+	trade_2854 -> hold_p_2856 [color="#339933" penwidth=1.5 style=bold]
+	trade_2854 -> hold_dk_2857 [color="#339933" penwidth=1.5 style=bold]
+	trade_2854 -> hold_dk_2858 [color="#339933" penwidth=1.5 style=bold]
+	hold_p_1997 -> trade_2854 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_3033 -> hold_p_3034 [color="#339933" penwidth=1.5 style=bold]
+	trade_3033 -> hold_p_3035 [color="#339933" penwidth=1.5 style=bold]
+	trade_3033 -> hold_dk_3036 [color="#339933" penwidth=1.5 style=bold]
+	trade_3033 -> hold_dk_3037 [color="#339933" penwidth=1.5 style=bold]
+	hold_dk_2858 -> trade_3033 [color="#CC3333" penwidth=1.5 style=bold]
+	hold_p_97 -> trade_2854 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_2859 -> hold_p_2860 [color="#339933" penwidth=1.5 style=bold]
+	trade_2859 -> hold_p_2861 [color="#339933" penwidth=1.5 style=bold]
+	trade_2859 -> hold_dk_2862 [color="#339933" penwidth=1.5 style=bold]
+	trade_2859 -> hold_dk_2863 [color="#339933" penwidth=1.5 style=bold]
+	trade_2859 -> hold_dk_2864 [color="#339933" penwidth=1.5 style=bold]
+}

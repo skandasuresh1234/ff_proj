@@ -1,0 +1,18 @@
+digraph "S2026 W5: JYoungbauer gets Brian Robinson Jr. || FriedOysterCult gets Dontayvion Wicks" {
+	graph [bgcolor="#FAFAFA" fontname=Helvetica fontsize=11 label="S2026 W5: JYoungbauer gets Brian Robinson Jr. || FriedOysterCult gets Dontayvion\nWicks" labelloc=t nodesep=0.4 pad=0.5 rankdir=TB ranksep=0.6]
+	node [fontname=Helvetica fontsize=9 margin="0.15,0.07" style=filled]
+	edge [fontname=Helvetica fontsize=8]
+	hold_p_321 [label="Brian Robinson Jr.
+[FriedOysterCult]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	trade_2885 [label="TRADE S2026 W5 JYoungbauer gets Brian\nRobinson Jr. || FriedOysterCult gets\nDontayvion Wicks" fillcolor="#FFD700" fontcolor="#333333" penwidth=1.5 shape=octagon]
+	hold_p_2887 [label="Dontayvion Wicks
+[FriedOysterCult] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_2886 [label="Brian Robinson Jr.
+[JYoungbauer] (CURRENT)" color="#2E8B57" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=2.5 shape=box]
+	hold_p_543 [label="Dontayvion Wicks
+[JYoungbauer]" color="#888888" fillcolor="#4A90D9" fontcolor="#FFFFFF" penwidth=1.0 shape=box]
+	hold_p_321 -> trade_2885 [color="#CC3333" penwidth=1.5 style=bold]
+	trade_2885 -> hold_p_2886 [color="#339933" penwidth=1.5 style=bold]
+	trade_2885 -> hold_p_2887 [color="#339933" penwidth=1.5 style=bold]
+	hold_p_543 -> trade_2885 [color="#CC3333" penwidth=1.5 style=bold]
+}

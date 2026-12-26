@@ -1,0 +1,69 @@
+{
+  "created": 1767387200025,
+  "creators": [
+    "567086912327499776"
+  ],
+  "draft_id": "1312920712402448384",
+  "draft_order": {
+    "567086912327499776": 8,
+    "724379470936481792": 10,
+    "734479897120133120": 2,
+    "82192725407318016": 3,
+    "865862867654717440": 5,
+    "867003676286377984": 9,
+    "872740556583948288": 6,
+    "915424170270662656": 7,
+    "936335934017081344": 1,
+    "949482973613748224": 4
+  },
+  "last_message_id": "1356836000856281088",
+  "last_message_time": 1777857420700,
+  "last_picked": 1777857419893,
+  "league_id": "1312920712398254080",
+  "metadata": {
+    "description": "",
+    "name": "Die Nasty",
+    "scoring_type": "dynasty_2qb",
+    "show_team_names": "0"
+  },
+  "season": "2026",
+  "season_type": "regular",
+  "settings": {
+    "alpha_sort": 0,
+    "autopause_enabled": 0,
+    "autopause_end_time": 960,
+    "autopause_start_time": 360,
+    "autostart": 0,
+    "cpu_autopick": 1,
+    "enforce_position_limits": 1,
+    "nomination_timer": 60,
+    "pick_timer": 0,
+    "player_type": 1,
+    "reversal_round": 3,
+    "rounds": 4,
+    "slots_bn": 15,
+    "slots_flex": 3,
+    "slots_qb": 1,
+    "slots_rb": 2,
+    "slots_super_flex": 1,
+    "slots_te": 1,
+    "slots_wr": 2,
+    "teams": 10
+  },
+  "slot_to_roster_id": {
+    "1": 4,
+    "10": 2,
+    "2": 3,
+    "3": 5,
+    "4": 10,
+    "5": 9,
+    "6": 7,
+    "7": 8,
+    "8": 1,
+    "9": 6
+  },
+  "sport": "nfl",
+  "start_time": 1777852875476,
+  "status": "complete",
+  "type": "linear"
+}
