@@ -26,7 +26,7 @@ from sleeper_trades.models import AssetType, NodeType
 from sleeper_trades.resolver import DraftPickResolver
 from sleeper_trades.engine import TradeTreeEngine
 from sleeper_trades.points import fetch_all_matchups, calculate_points
-from sleeper_trades.efficiency import calculate_efficiency, calculate_lineup_mistakes, calculate_draft_efficiency, calculate_trade_efficiency, calculate_waiver_efficiency, calculate_luck, _ordinal
+from sleeper_trades.efficiency import calculate_efficiency, calculate_lineup_mistakes, calculate_draft_efficiency, calculate_trade_efficiency, calculate_waiver_efficiency, calculate_luck, build_projected_weekly, _ordinal
 
 LEAGUE_ID = "1312920712398254080"
 
@@ -1027,6 +1027,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
     mistakes_at = mistakes.get("all_time", {})
     taken_out = mistakes_at.get("taken_out", {})
     put_in = mistakes_at.get("put_in", {})
+    # ── Optimal Lineup Started % ──
+    mistakes_tw = mistakes_at.get("total_weeks", 0)
+    mistakes_pw = mistakes_at.get("perfect_weeks", 0)
+    opt_started_pct = (mistakes_pw / mistakes_tw * 100) if mistakes_tw > 0 else 0
     mistakes_seasons = mistakes.get("seasons", {})
     ingestor_ref = data.get("ingestor")
 
@@ -1088,14 +1092,18 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             pos = info.get("pos", "").upper() or "?"
             count = info.get("count", 0)
             pts = info.get(metric_key, 0)
-            rows_list.append((swung, pts, name, pos, count, pid))
+            swung_weeks = info.get("swung_weeks", [])
+            rows_list.append((swung, pts, name, pos, count, pid, swung_weeks))
         rows_list.sort(key=lambda x: (-x[0], -abs(x[1])))
         if not rows_list:
             return ""
         trs = ""
-        for swung, pts, name, pos, count, pid in rows_list[:10]:
+        for swung, pts, name, pos, count, pid, swung_weeks in rows_list[:10]:
             pos_cls = f"pos-{pos.lower()}" if pos.lower() in ("qb","rb","wr","te","k","def") else "pos-def"
-            trs += f'<tr><td><span class="pos-tag {pos_cls}">{pos}</span> {name}</td><td>{swung}</td><td>{count}</td><td>{pts:+.1f}</td></tr>\n'
+            weeks_str = ", ".join(swung_weeks) if swung_weeks else ""
+            detail_row = f'<tr class="loss-detail-row" style="display:none;"><td colspan="4" style="padding:4px 12px 8px 32px;font-size:11px;color:#888;">Weeks: {weeks_str}</td></tr>\n' if weeks_str else ""
+            toggle_cls = ' class="loss-toggle"' if weeks_str else ""
+            trs += f'<tr{toggle_cls} style="cursor:pointer;" title="Click to see weeks"><td><span class="pos-tag {pos_cls}">{pos}</span> {name}</td><td>{swung}</td><td>{count}</td><td>{pts:+.1f}</td></tr>\n{detail_row}'
         return f'''<div class="loss-contrib-panel">
 <h4>{label}</h4>
 <div class="loss-contrib-desc">{description}</div>
@@ -1244,6 +1252,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         opt_any = dp.get("optimal_pts_any", 0)
         rank = dp.get("draft_class_rank", 0)
         rank_s = dp.get("draft_class_rank_starter", 0)
+        rank_p = dp.get("draft_class_rank_proj", 0)
         cls_size = dp.get("draft_class_size", 0)
         pos_rank = dp.get("pos_class_rank", 0)
         pos_rank_s = dp.get("pos_class_rank_starter", 0)
@@ -1258,6 +1267,12 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         grade_s = dp.get("draft_grade_starter")
         beat_rate_s = dp.get("beat_rate_grade_starter")
         pos_grade_s = dp.get("pos_grade_starter")
+        # Projected grades
+        grade_p = dp.get("draft_grade_proj")
+        beat_rate_p = dp.get("beat_rate_grade_proj")
+        pos_grade_p = dp.get("pos_grade_proj")
+        proj_any = dp.get("projected_pts_any", 0)
+        proj_starter = dp.get("projected_pts_starter", 0)
         if beat_rate is None:
             br_str = "N/A"
             br_sort = "-1"
@@ -1297,6 +1312,13 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                           f"Position Grade: min-max normalized → {pos_grade:.1f}")
         pgrade_str_s = f"{pos_grade_s:.1f}" if pos_grade_s is not None else "N/A"
         pgrade_sort_s = f"{pos_grade_s:.1f}" if pos_grade_s is not None else "-1"
+        # Projected mode strings (proj-uo uses projected grades, proj-starter reuses proj grades)
+        br_str_p = f"{beat_rate_p:.1f}" if beat_rate_p is not None else "N/A"
+        br_sort_p = f"{beat_rate_p:.1f}" if beat_rate_p is not None else "-1"
+        grade_str_p = f"{grade_p:.1f}" if grade_p is not None else "N/A"
+        grade_sort_p = f"{grade_p:.1f}" if grade_p is not None else "-1"
+        pgrade_str_p = f"{pos_grade_p:.1f}" if pos_grade_p is not None else "N/A"
+        pgrade_sort_p = f"{pos_grade_p:.1f}" if pos_grade_p is not None else "-1"
         biggest_miss = dp.get("biggest_miss")
         miss_gap = dp.get("miss_gap", 0)
         miss_slot = dp.get("miss_slot", "")
@@ -1347,15 +1369,15 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                 f'data-rank="{rank}" data-grade="{grade_sort}">'
                 f'<td><span class="pos-tag {pos_cls}">{pos}</span> {pname}</td>'
                 f'<td data-sort="{year}{overall:04d}">{year} {slot}</td>'
-                f'<td class="dual-val" data-sort="{rank}" data-uo="{rank}/{cls_size}" data-starter="{rank_s}/{cls_size}" data-uo-sort="{rank}" data-starter-sort="{rank_s}">{rank}/{cls_size}</td>'
-                f'<td class="dual-val" data-sort="{pos_rank}" data-uo="{pos_rank}/{pos_cls_size}" data-starter="{pos_rank_s}/{pos_cls_size}" data-uo-sort="{pos_rank}" data-starter-sort="{pos_rank_s}">{pos_rank}/{pos_cls_size}</td>'
-                f'<td class="dual-val" data-sort="{br_sort}" data-uo="{br_str}" data-starter="{br_str_s}" data-uo-sort="{br_sort}" data-starter-sort="{br_sort_s}" title="{br_tip}"><span class="radp-cell" data-radp="{br_sort}">{br_str}</span></td>'
-                f'<td class="dual-val" data-sort="{grade_sort}" data-uo="{grade_str}" data-starter="{grade_str_s}" data-uo-sort="{grade_sort}" data-starter-sort="{grade_sort_s}" title="{grade_tip}"><span class="radp-cell" data-radp="{grade_sort}">{grade_str}</span></td>'
+                f'<td class="dual-val" data-sort="{rank}" data-uo="{rank}/{cls_size}" data-starter="{rank_s}/{cls_size}" data-proj-uo="{rank_p}/{cls_size}" data-proj-starter="{rank_p}/{cls_size}" data-uo-sort="{rank}" data-starter-sort="{rank_s}" data-proj-uo-sort="{rank_p}" data-proj-starter-sort="{rank_p}">{rank}/{cls_size}</td>'
+                f'<td class="dual-val" data-sort="{pos_rank}" data-uo="{pos_rank}/{pos_cls_size}" data-starter="{pos_rank_s}/{pos_cls_size}" data-proj-uo="{pos_rank}/{pos_cls_size}" data-proj-starter="{pos_rank_s}/{pos_cls_size}" data-uo-sort="{pos_rank}" data-starter-sort="{pos_rank_s}" data-proj-uo-sort="{pos_rank}" data-proj-starter-sort="{pos_rank_s}">{pos_rank}/{pos_cls_size}</td>'
+                f'<td class="dual-val" data-sort="{br_sort}" data-uo="{br_str}" data-starter="{br_str_s}" data-proj-uo="{br_str_p}" data-proj-starter="{br_str_p}" data-uo-sort="{br_sort}" data-starter-sort="{br_sort_s}" data-proj-uo-sort="{br_sort_p}" data-proj-starter-sort="{br_sort_p}" title="{br_tip}"><span class="radp-cell" data-radp="{br_sort}">{br_str}</span></td>'
+                f'<td class="dual-val" data-sort="{grade_sort}" data-uo="{grade_str}" data-starter="{grade_str_s}" data-proj-uo="{grade_str_p}" data-proj-starter="{grade_str_p}" data-uo-sort="{grade_sort}" data-starter-sort="{grade_sort_s}" data-proj-uo-sort="{grade_sort_p}" data-proj-starter-sort="{grade_sort_p}" title="{grade_tip}"><span class="radp-cell" data-radp="{grade_sort}">{grade_str}</span></td>'
                 f'{miss_cell}'
-                f'<td class="dual-val" data-sort="{pgrade_sort}" data-uo="{pgrade_str}" data-starter="{pgrade_str_s}" data-uo-sort="{pgrade_sort}" data-starter-sort="{pgrade_sort_s}" title="{pgrade_tip}"><span class="radp-cell" data-radp="{pgrade_sort}">{pgrade_str}</span></td>'
+                f'<td class="dual-val" data-sort="{pgrade_sort}" data-uo="{pgrade_str}" data-starter="{pgrade_str_s}" data-proj-uo="{pgrade_str_p}" data-proj-starter="{pgrade_str_p}" data-uo-sort="{pgrade_sort}" data-starter-sort="{pgrade_sort_s}" data-proj-uo-sort="{pgrade_sort_p}" data-proj-starter-sort="{pgrade_sort_p}" title="{pgrade_tip}"><span class="radp-cell" data-radp="{pgrade_sort}">{pgrade_str}</span></td>'
                 f'{miss_pos_cell}'
-                f'<td data-sort="{act_any:.1f}">{act_any:,.1f} <span class="pct-cell" data-pct="{starter_pct:.0f}">({starter_pct:.0f}%)</span></td>'
-                f'<td data-sort="{opt_any:.1f}">{opt_any:,.1f} <span class="pct-cell" data-pct="{optimal_pct:.0f}">({optimal_pct:.0f}%)</span></td>'
+                f'<td class="dual-val" data-sort="{act_any:.1f}" data-uo="{act_any:,.1f}" data-starter="{act_any:,.1f}" data-proj-uo="{proj_any:,.1f}" data-proj-starter="{proj_starter:,.1f}" data-uo-sort="{act_any:.1f}" data-starter-sort="{act_any:.1f}" data-proj-uo-sort="{proj_any:.1f}" data-proj-starter-sort="{proj_starter:.1f}">{act_any:,.1f} <span class="pct-cell" data-pct="{starter_pct:.0f}">({starter_pct:.0f}%)</span></td>'
+                f'<td class="dual-val" data-sort="{opt_any:.1f}" data-uo="{opt_any:,.1f}" data-starter="{act_any:,.1f}" data-proj-uo="{proj_any:,.1f}" data-proj-starter="{proj_starter:,.1f}" data-uo-sort="{opt_any:.1f}" data-starter-sort="{act_any:.1f}" data-proj-uo-sort="{proj_any:.1f}" data-proj-starter-sort="{proj_starter:.1f}">{opt_any:,.1f} <span class="pct-cell" data-pct="{optimal_pct:.0f}">({optimal_pct:.0f}%)</span></td>'
                 f'{team_col}'
                 f'</tr>\n')
 
@@ -1410,6 +1432,12 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             gaps_pos = [p.get("miss_gap_pos", 0) for p in plist if p.get("biggest_miss_pos") is not None]
             grades_s = [p["draft_grade_starter"] for p in plist if p.get("draft_grade_starter") is not None]
             br_grades_s = [p["beat_rate_grade_starter"] for p in plist if p.get("beat_rate_grade_starter") is not None]
+            gaps_s = [p.get("miss_gap_starter", 0) for p in plist if p.get("miss_gap_starter") is not None]
+            gaps_pos_s = [p.get("miss_gap_pos_starter", 0) for p in plist if p.get("miss_gap_pos_starter") is not None]
+            grades_p = [p["draft_grade_proj"] for p in plist if p.get("draft_grade_proj") is not None]
+            br_grades_p = [p["beat_rate_grade_proj"] for p in plist if p.get("beat_rate_grade_proj") is not None]
+            gaps_p = [p.get("miss_gap_proj", 0) for p in plist if p.get("miss_gap_proj") is not None]
+            gaps_pos_p = [p.get("miss_gap_pos_proj", 0) for p in plist if p.get("miss_gap_pos_proj") is not None]
             has_any_picks = len(plist) > 0
             stats_rows.append({
                 "rid": rid,
@@ -1426,6 +1454,18 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                 "mean_beat_rate_s": round(statistics.mean(br_grades_s), 1) if br_grades_s else None,
                 "median_grade_s": round(_median(grades_s), 1) if grades_s else None,
                 "mean_grade_s": round(statistics.mean(grades_s), 1) if grades_s else None,
+                "median_miss_s": round(_median(gaps_s), 1) if gaps_s else (0.0 if has_any_picks else None),
+                "mean_miss_s": round(statistics.mean(gaps_s), 1) if gaps_s else (0.0 if has_any_picks else None),
+                "median_miss_pos_s": round(_median(gaps_pos_s), 1) if gaps_pos_s else (0.0 if has_any_picks else None),
+                "mean_miss_pos_s": round(statistics.mean(gaps_pos_s), 1) if gaps_pos_s else (0.0 if has_any_picks else None),
+                "median_beat_rate_p": round(_median(br_grades_p), 1) if br_grades_p else None,
+                "mean_beat_rate_p": round(statistics.mean(br_grades_p), 1) if br_grades_p else None,
+                "median_grade_p": round(_median(grades_p), 1) if grades_p else None,
+                "mean_grade_p": round(statistics.mean(grades_p), 1) if grades_p else None,
+                "median_miss_p": round(_median(gaps_p), 1) if gaps_p else (0.0 if has_any_picks else None),
+                "mean_miss_p": round(statistics.mean(gaps_p), 1) if gaps_p else (0.0 if has_any_picks else None),
+                "median_miss_pos_p": round(_median(gaps_pos_p), 1) if gaps_pos_p else (0.0 if has_any_picks else None),
+                "mean_miss_pos_p": round(statistics.mean(gaps_pos_p), 1) if gaps_pos_p else (0.0 if has_any_picks else None),
                 "n_picks": len(plist),
             })
         return stats_rows
@@ -1443,8 +1483,9 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
     _stats_id_counter = [0]
 
     def _toggled_table_html(stats_list, median_key, mean_key, title, higher_better=True, tooltip="",
-                            median_key_s=None, mean_key_s=None):
-        """Render a chart with Median/Mean toggle and dual UO/Starter canvases."""
+                            median_key_s=None, mean_key_s=None,
+                            median_key_p=None, mean_key_p=None):
+        """Render a chart with Median/Mean toggle and dual UO/Starter/Proj canvases."""
         _stats_id_counter[0] += 1
         tid = f"stbl{_stats_id_counter[0]}"
         direction = '<span class="rank-direction rank-up">&#9650; higher is better</span>' if higher_better else '<span class="rank-direction rank-down">&#9660; lower is better</span>'
@@ -1464,6 +1505,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         mns = mean_key_s or mean_key
         med_l_s, med_v_s, med_h_s = _chart_data(mks)
         mean_l_s, mean_v_s, mean_h_s = _chart_data(mns)
+        mkp = median_key_p or median_key
+        mnp = mean_key_p or mean_key
+        med_l_p, med_v_p, med_h_p = _chart_data(mkp)
+        mean_l_p, mean_v_p, mean_h_p = _chart_data(mnp)
 
         n = max(len(med_l), len(mean_l), 1)
         h = max(n * 32, 180)
@@ -1472,11 +1517,19 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         cid_mean_uo = f"{tid}_mean_uo"
         cid_med_st = f"{tid}_med_st"
         cid_mean_st = f"{tid}_mean_st"
+        cid_med_puo = f"{tid}_med_puo"
+        cid_mean_puo = f"{tid}_mean_puo"
+        cid_med_pst = f"{tid}_med_pst"
+        cid_mean_pst = f"{tid}_mean_pst"
 
         _bar_init_calls.append(f'makeBarChart("{cid_med_uo}",{json.dumps(med_l)},{json.dumps(med_v)},{med_h},"",{str(higher_better).lower()});')
         _bar_init_calls.append(f'makeBarChart("{cid_mean_uo}",{json.dumps(mean_l)},{json.dumps(mean_v)},{mean_h},"",{str(higher_better).lower()});')
         _bar_init_calls.append(f'makeBarChart("{cid_med_st}",{json.dumps(med_l_s)},{json.dumps(med_v_s)},{med_h_s},"",{str(higher_better).lower()});')
         _bar_init_calls.append(f'makeBarChart("{cid_mean_st}",{json.dumps(mean_l_s)},{json.dumps(mean_v_s)},{mean_h_s},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_med_puo}",{json.dumps(med_l_p)},{json.dumps(med_v_p)},{med_h_p},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_mean_puo}",{json.dumps(mean_l_p)},{json.dumps(mean_v_p)},{mean_h_p},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_med_pst}",{json.dumps(med_l_p)},{json.dumps(med_v_p)},{med_h_p},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_mean_pst}",{json.dumps(mean_l_p)},{json.dumps(mean_v_p)},{mean_h_p},"",{str(higher_better).lower()});')
         return f'''<div class="stats-panel">
 <div class="stats-header">
 <h4>{html_mod.escape(title)}{tip_html}</h4>
@@ -1490,6 +1543,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
 <div class="{tid}-mean dual-tbody dual-uo" style="display:none;height:{h}px;"><canvas id="{cid_mean_uo}"></canvas></div>
 <div class="{tid}-median dual-tbody dual-starter" style="display:none;height:{h}px;"><canvas id="{cid_med_st}"></canvas></div>
 <div class="{tid}-mean dual-tbody dual-starter" style="display:none;height:{h}px;"><canvas id="{cid_mean_st}"></canvas></div>
+<div class="{tid}-median dual-tbody dual-proj-uo" style="display:none;height:{h}px;"><canvas id="{cid_med_puo}"></canvas></div>
+<div class="{tid}-mean dual-tbody dual-proj-uo" style="display:none;height:{h}px;"><canvas id="{cid_mean_puo}"></canvas></div>
+<div class="{tid}-median dual-tbody dual-proj-starter" style="display:none;height:{h}px;"><canvas id="{cid_med_pst}"></canvas></div>
+<div class="{tid}-mean dual-tbody dual-proj-starter" style="display:none;height:{h}px;"><canvas id="{cid_mean_pst}"></canvas></div>
 </div>'''
 
     # Build stats HTML for all-time and per-year
@@ -1497,14 +1554,20 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         return (
             _toggled_table_html(stats_list, "median_beat_rate", "mean_beat_rate", "Value vs Available Picks", higher_better=True,
                 tooltip="Percentile-based grade (0-100). What fraction of available alternatives did each pick outperform? Min-max normalized. Higher = picked more winners.",
-                median_key_s="median_beat_rate_s", mean_key_s="mean_beat_rate_s") +
+                median_key_s="median_beat_rate_s", mean_key_s="mean_beat_rate_s",
+                median_key_p="median_beat_rate_p", mean_key_p="mean_beat_rate_p") +
             _toggled_table_html(stats_list, "median_grade", "mean_grade", "Value Grade", higher_better=True,
                 tooltip="RADP-based grade (0-100). Combines percentile with closeness to the best available player. Higher means better drafting overall.",
-                median_key_s="median_grade_s", mean_key_s="mean_grade_s") +
+                median_key_s="median_grade_s", mean_key_s="mean_grade_s",
+                median_key_p="median_grade_p", mean_key_p="mean_grade_p") +
             _toggled_table_html(stats_list, "median_miss", "mean_miss", "Pts Lost (Biggest Miss)", higher_better=False,
-                tooltip="Median/mean pts gap between each pick and the best available alternative. Lower means fewer points left on the table.") +
+                tooltip="Median/mean pts gap between each pick and the best available alternative. Lower means fewer points left on the table.",
+                median_key_s="median_miss_s", mean_key_s="mean_miss_s",
+                median_key_p="median_miss_p", mean_key_p="mean_miss_p") +
             _toggled_table_html(stats_list, "median_miss_pos", "mean_miss_pos", "Pts Lost (Biggest Miss Pos)", higher_better=False,
-                tooltip="Same as Biggest Miss but only comparing same-position alternatives. Lower means fewer points left on the table at the position.")
+                tooltip="Same as Biggest Miss but only comparing same-position alternatives. Lower means fewer points left on the table at the position.",
+                median_key_s="median_miss_pos_s", mean_key_s="mean_miss_pos_s",
+                median_key_p="median_miss_pos_p", mean_key_p="mean_miss_pos_p")
         )
 
     stats_sections = f'<div class="stats-year-section" data-syear="all">{_stats_section(all_time_stats)}</div>\n'
@@ -1515,6 +1578,67 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
     all_full_class_rows = ""
     for y in draft_years:
         all_full_class_rows += full_class_rows.get(y, "")
+
+    # ── Generate mode-specific worked examples for methodology card ──
+    def _build_worked_examples(mode_key: str) -> str:
+        """Build worked-examples HTML for one scoring mode."""
+        mode_labels = {"uo": "Universal Optimal", "starter": "Starter", "proj-uo": "Projected Optimal", "proj-starter": "Projected Starter"}
+        pts_key = {"uo": "optimal_pts_any", "starter": "actual_pts_any", "proj-uo": "projected_pts_any", "proj-starter": "projected_pts_starter"}
+        grade_key = {"uo": "draft_grade", "starter": "draft_grade_starter", "proj-uo": "draft_grade_proj", "proj-starter": "draft_grade_proj"}
+        pct_key = {"uo": "draft_percentile", "starter": "draft_percentile_starter", "proj-uo": "draft_percentile_proj", "proj-starter": "draft_percentile_proj"}
+        radp_key = {"uo": "radp", "starter": "radp_starter", "proj-uo": "radp_proj", "proj-starter": "radp_proj"}
+
+        # Find recent draft class with enough picks
+        example_year = draft_years[-1] if draft_years else ""
+        year_picks = [p for p in all_picks_flat if p.get("draft_year") == example_year]
+        if not year_picks:
+            return ""
+        pk = pts_key.get(mode_key, "optimal_pts_any")
+        gk = grade_key.get(mode_key, "draft_grade")
+        pck = pct_key.get(mode_key, "draft_percentile")
+        rk = radp_key.get(mode_key, "radp")
+        # Sort by points descending, pick top, a mid, a low, and a zero
+        scored = sorted(year_picks, key=lambda x: x.get(pk, 0), reverse=True)
+        best = scored[0] if scored else None
+        mid = scored[len(scored)//3] if len(scored) > 3 else None
+        low = scored[-2] if len(scored) > 2 else None
+        zero_picks = [p for p in scored if (p.get(pk, 0) or 0) == 0]
+        zero = zero_picks[0] if zero_picks else None
+        examples = [("&#9733; ", best), ("", mid), ("", low), ("", zero)]
+        label = mode_labels.get(mode_key, "Universal Optimal")
+        draft_type = "Rookie" if any("rookie" in str(p.get("draft_type", "")).lower() for p in year_picks) else "Startup"
+        html = f'<h4>Worked Examples ({example_year} {draft_type} Draft, {label})</h4>\n'
+        for prefix, p in examples:
+            if not p:
+                continue
+            pname = html_mod.escape(p.get("player_name", "?"))
+            pos = p.get("position", "")
+            slot = p.get("slot_label", "")
+            pts = p.get(pk, 0) or 0
+            grade = p.get(gk)
+            pct = p.get(pck)
+            radp = p.get(rk)
+            regret = p.get("draft_regret", 0)
+            if grade is None:
+                continue
+            vr = round(1 - regret, 4) if regret is not None and mode_key == "uo" else (round(pts / scored[0].get(pk, 1), 4) if scored[0].get(pk, 0) else 0)
+            best_pts = scored[0].get(pk, 0) or 1
+            vr_actual = round(pts / best_pts, 3) if best_pts > 0 else 0
+            pct_display = round(pct, 3) if pct is not None else 0
+            radp_display = round(radp, 2) if radp is not None else 0
+            html += f'''<div class="method-example">
+<p><strong>{prefix}{pname}</strong> ({pos}, pick {slot}) — Grade {grade:.1f}</p>
+<p>Pts = {pts:,.1f}. Percentile = {pct_display}, Value Ratio = {vr_actual}.<br/>
+RADP = {radp_display}. Grade (min-max normalized) = <strong>{grade:.1f}</strong>.</p>
+</div>\n'''
+        return html
+
+    worked_examples_html = ""
+    for mk in ["uo", "starter", "proj-uo", "proj-starter"]:
+        display = "" if mk == "uo" else "display:none;"
+        content = _build_worked_examples(mk)
+        if content:
+            worked_examples_html += f'<div class="method-section dual-block dual-block-{mk}" style="border-top: 1px solid #e0e0e0; padding-top: 14px;{display}">\n{content}</div>\n'
 
     full_class_html = f'''<table class="draft-table sortable-table full-class-tbl" id="fullClassTable">
   <thead><tr>
@@ -1549,15 +1673,17 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             pos_tag = f'<span class="pos-tag pos-{pos.lower()}">{pos}</span> ' if pos else ""
             opt = a.get("universal_opt_pts", 0)
             sta = a.get("starter_pts", 0)
+            p_opt = a.get("proj_opt_pts", 0)
+            p_sta = a.get("proj_starter_pts", 0)
             wks = a.get("weeks_counted", 0)
             swks = a.get("starter_weeks", wks)
             pending = a.get("pending", False)
             if pending:
                 parts.append(f'{pos_tag}<b>{pn}</b> <span class="trade-pending">pending</span>')
             elif opt > 0 or wks > 0 or swks > 0:
-                parts.append(f'{pos_tag}<b>{pn}</b> <span class="trade-val dual-val" data-uo="{opt:,.1f} pts / {wks}w" data-starter="{sta:,.1f} pts / {swks}w">{opt:,.1f} pts / {wks}w</span>')
+                parts.append(f'{pos_tag}<b>{pn}</b> <span class="trade-val dual-val" data-uo="{opt:,.1f} pts / {wks}w" data-starter="{sta:,.1f} pts / {swks}w" data-proj-uo="{p_opt:,.1f} pts / {wks}w" data-proj-starter="{p_sta:,.1f} pts / {swks}w">{opt:,.1f} pts / {wks}w</span>')
             else:
-                parts.append(f'{pos_tag}<b>{pn}</b> <span class="trade-val dual-val" data-uo="0.0 pts" data-starter="0.0 pts">0.0 pts</span>')
+                parts.append(f'{pos_tag}<b>{pn}</b> <span class="trade-val dual-val" data-uo="0.0 pts" data-starter="0.0 pts" data-proj-uo="0.0 pts" data-proj-starter="0.0 pts">0.0 pts</span>')
         return "<br>".join(parts) if parts else "\u2014"
 
     def _trade_row(trade, perspective_rid=None, show_both=False):
@@ -1567,7 +1693,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         rows = ""
         rids = trade.get("roster_ids", [])
         def _fmt_trade_vals(side):
-            """Extract and format UO + starter trade values from a side dict."""
+            """Extract and format UO + starter + projected trade values from a side dict."""
             tv = side.get("total_value", 0)
             gt = side.get("gave_total", 0)
             n = side.get("net_value", 0)
@@ -1576,25 +1702,49 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             gt_s = side.get("gave_total_starter", 0)
             n_s = side.get("net_value_starter", 0)
             nw_s = side.get("net_per_week_starter", 0)
+            tv_p = side.get("total_value_proj", 0)
+            gt_p = side.get("gave_total_proj", 0)
+            n_p = side.get("net_value_proj", 0)
+            nw_p = side.get("net_per_week_proj", 0)
+            tv_ps = side.get("total_value_proj_starter", 0)
+            gt_ps = side.get("gave_total_proj_starter", 0)
+            n_ps = side.get("net_value_proj_starter", 0)
+            nw_ps = side.get("net_per_week_proj_starter", 0)
             g = side.get("grade", "N/A")
             g_s = side.get("grade_starter", "N/A")
+            g_p = side.get("grade_proj", "N/A")
+            g_ps = side.get("grade_proj_starter", "N/A")
             pend = side.get("has_pending", False)
-            n_cls = "diff-positive" if n > 0 else ("diff-negative" if n < 0 else "")
-            n_str = f"+{n:,.1f}" if n > 0 else f"{n:,.1f}"
-            nw_cls = "diff-positive" if nw > 0 else ("diff-negative" if nw < 0 else "")
-            nw_str = f"+{nw:,.1f}" if nw > 0 else f"{nw:,.1f}"
-            n_cls_s = "diff-positive" if n_s > 0 else ("diff-negative" if n_s < 0 else "")
-            n_str_s = f"+{n_s:,.1f}" if n_s > 0 else f"{n_s:,.1f}"
-            nw_cls_s = "diff-positive" if nw_s > 0 else ("diff-negative" if nw_s < 0 else "")
-            nw_str_s = f"+{nw_s:,.1f}" if nw_s > 0 else f"{nw_s:,.1f}"
+            def _nc(v): return "diff-positive" if v > 0 else ("diff-negative" if v < 0 else "")
+            def _ns(v): return f"+{v:,.1f}" if v > 0 else f"{v:,.1f}"
+            def _nw2(v): return f"+{v:,.1f}" if v > 0 else f"{v:,.1f}"
             pend_tag = ' <span class="trade-pending">*</span>' if pend else ""
             g_cls_uo = _grade_cls.get(g, "")
             g_cls_st = _grade_cls.get(g_s, "")
-            rv_cell = f'<td class="dual-val" data-sort="{tv:.1f}" data-uo="{tv:,.1f}" data-starter="{tv_s:,.1f}" data-uo-sort="{tv:.1f}" data-starter-sort="{tv_s:.1f}">{tv:,.1f}</td>'
-            gv_cell = f'<td class="dual-val" data-sort="{gt:.1f}" data-uo="{gt:,.1f}" data-starter="{gt_s:,.1f}" data-uo-sort="{gt:.1f}" data-starter-sort="{gt_s:.1f}">{gt:,.1f}</td>'
-            net_cell = f'<td class="dual-val" data-sort="{n:.1f}" data-uo=\'<span class="{n_cls}">{n_str}{pend_tag}</span>\' data-starter=\'<span class="{n_cls_s}">{n_str_s}{pend_tag}</span>\' data-uo-sort="{n:.1f}" data-starter-sort="{n_s:.1f}"><span class="{n_cls}">{n_str}{pend_tag}</span></td>'
-            npw_cell = f'<td class="dual-val" data-sort="{nw:.2f}" data-uo=\'<span class="{nw_cls}">{nw_str}{pend_tag}</span>\' data-starter=\'<span class="{nw_cls_s}">{nw_str_s}{pend_tag}</span>\' data-uo-sort="{nw:.2f}" data-starter-sort="{nw_s:.2f}"><span class="{nw_cls}">{nw_str}{pend_tag}</span></td>'
-            grade_cell = f'<td class="dual-val" data-uo=\'<span class="trade-grade {g_cls_uo}">{g}</span>\' data-starter=\'<span class="trade-grade {g_cls_st}">{g_s}</span>\'><span class="trade-grade {g_cls_uo}">{g}</span></td>'
+            g_cls_p = _grade_cls.get(g_p, "")
+            g_cls_ps = _grade_cls.get(g_ps, "")
+            rv_cell = f'<td class="dual-val" data-sort="{tv:.1f}" data-uo="{tv:,.1f}" data-starter="{tv_s:,.1f}" data-proj-uo="{tv_p:,.1f}" data-proj-starter="{tv_ps:,.1f}" data-uo-sort="{tv:.1f}" data-starter-sort="{tv_s:.1f}" data-proj-uo-sort="{tv_p:.1f}" data-proj-starter-sort="{tv_ps:.1f}">{tv:,.1f}</td>'
+            gv_cell = f'<td class="dual-val" data-sort="{gt:.1f}" data-uo="{gt:,.1f}" data-starter="{gt_s:,.1f}" data-proj-uo="{gt_p:,.1f}" data-proj-starter="{gt_ps:,.1f}" data-uo-sort="{gt:.1f}" data-starter-sort="{gt_s:.1f}" data-proj-uo-sort="{gt_p:.1f}" data-proj-starter-sort="{gt_ps:.1f}">{gt:,.1f}</td>'
+            net_cell = (f'<td class="dual-val" data-sort="{n:.1f}" '
+                f'data-uo=\'<span class="{_nc(n)}">{_ns(n)}{pend_tag}</span>\' '
+                f'data-starter=\'<span class="{_nc(n_s)}">{_ns(n_s)}{pend_tag}</span>\' '
+                f'data-proj-uo=\'<span class="{_nc(n_p)}">{_ns(n_p)}{pend_tag}</span>\' '
+                f'data-proj-starter=\'<span class="{_nc(n_ps)}">{_ns(n_ps)}{pend_tag}</span>\' '
+                f'data-uo-sort="{n:.1f}" data-starter-sort="{n_s:.1f}" data-proj-uo-sort="{n_p:.1f}" data-proj-starter-sort="{n_ps:.1f}">'
+                f'<span class="{_nc(n)}">{_ns(n)}{pend_tag}</span></td>')
+            npw_cell = (f'<td class="dual-val" data-sort="{nw:.2f}" '
+                f'data-uo=\'<span class="{_nc(nw)}">{_nw2(nw)}{pend_tag}</span>\' '
+                f'data-starter=\'<span class="{_nc(nw_s)}">{_nw2(nw_s)}{pend_tag}</span>\' '
+                f'data-proj-uo=\'<span class="{_nc(nw_p)}">{_nw2(nw_p)}{pend_tag}</span>\' '
+                f'data-proj-starter=\'<span class="{_nc(nw_ps)}">{_nw2(nw_ps)}{pend_tag}</span>\' '
+                f'data-uo-sort="{nw:.2f}" data-starter-sort="{nw_s:.2f}" data-proj-uo-sort="{nw_p:.2f}" data-proj-starter-sort="{nw_ps:.2f}">'
+                f'<span class="{_nc(nw)}">{_nw2(nw)}{pend_tag}</span></td>')
+            grade_cell = (f'<td class="dual-val" '
+                f'data-uo=\'<span class="trade-grade {g_cls_uo}">{g}</span>\' '
+                f'data-starter=\'<span class="trade-grade {g_cls_st}">{g_s}</span>\' '
+                f'data-proj-uo=\'<span class="trade-grade {g_cls_p}">{g_p}</span>\' '
+                f'data-proj-starter=\'<span class="trade-grade {g_cls_ps}">{g_ps}</span>\''
+                f'><span class="trade-grade {g_cls_uo}">{g}</span></td>')
             return rv_cell + gv_cell + net_cell + npw_cell + grade_cell
 
         def _with_faab(html, faab_amt):
@@ -1646,21 +1796,35 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                                       "grades": [], "net_values": [], "total_received": 0.0,
                                       "n_trades": 0, "wins": 0, "losses": 0,
                                       "grades_s": [], "net_values_s": [], "total_received_s": 0.0,
-                                      "wins_s": 0, "losses_s": 0}
+                                      "wins_s": 0, "losses_s": 0,
+                                      "grades_p": [], "net_values_p": [],
+                                      "wins_p": 0, "losses_p": 0,
+                                      "grades_ps": [], "net_values_ps": [],
+                                      "wins_ps": 0, "losses_ps": 0}
                 s = sides.get(rid, {})
                 st = mgr_stats[rid]
                 st["label"] = s.get("label", "?")
                 g = s.get("grade", "N/A")
                 g_s = s.get("grade_starter", "N/A")
+                g_p = s.get("grade_proj", "N/A")
+                g_ps = s.get("grade_proj_starter", "N/A")
                 if g != "N/A":
                     st["grades"].append(g)
                 if g_s != "N/A":
                     st["grades_s"].append(g_s)
+                if g_p != "N/A":
+                    st["grades_p"].append(g_p)
+                if g_ps != "N/A":
+                    st["grades_ps"].append(g_ps)
                 my_v = s.get("total_value", 0)
                 net_v = s.get("net_value", 0)
                 net_v_s = s.get("net_value_starter", 0)
+                net_v_p = s.get("net_value_proj", 0)
+                net_v_ps = s.get("net_value_proj_starter", 0)
                 st["net_values"].append(net_v)
                 st["net_values_s"].append(net_v_s)
+                st["net_values_p"].append(net_v_p)
+                st["net_values_ps"].append(net_v_ps)
                 st["total_received"] += my_v
                 st["total_received_s"] += s.get("total_value_starter", 0)
                 st["n_trades"] += 1
@@ -1672,6 +1836,14 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                     st["wins_s"] += 1
                 elif net_v_s < 0:
                     st["losses_s"] += 1
+                if net_v_p > 0:
+                    st["wins_p"] += 1
+                elif net_v_p < 0:
+                    st["losses_p"] += 1
+                if net_v_ps > 0:
+                    st["wins_ps"] += 1
+                elif net_v_ps < 0:
+                    st["losses_ps"] += 1
         slist = list(mgr_stats.values())
         for s in slist:
             s["avg_grade_num"] = sum(_g2n.get(g, 0) for g in s["grades"]) / max(len(s["grades"]), 1)
@@ -1680,12 +1852,21 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             s["avg_grade_num_s"] = sum(_g2n.get(g, 0) for g in s["grades_s"]) / max(len(s["grades_s"]), 1)
             s["total_net_s"] = round(sum(s["net_values_s"]), 1)
             s["win_pct_s"] = round(s["wins_s"] / max(s["n_trades"], 1) * 100, 1)
+            s["avg_grade_num_p"] = sum(_g2n.get(g, 0) for g in s["grades_p"]) / max(len(s["grades_p"]), 1)
+            s["total_net_p"] = round(sum(s["net_values_p"]), 1)
+            s["win_pct_p"] = round(s["wins_p"] / max(s["n_trades"], 1) * 100, 1)
+            s["avg_grade_num_ps"] = sum(_g2n.get(g, 0) for g in s["grades_ps"]) / max(len(s["grades_ps"]), 1)
+            s["total_net_ps"] = round(sum(s["net_values_ps"]), 1)
+            s["win_pct_ps"] = round(s["wins_ps"] / max(s["n_trades"], 1) * 100, 1)
         return slist
 
-    def _trade_stats_table(slist, key, key_s, title, higher_better=True, tooltip="", fmt=".1f"):
+    def _trade_stats_table(slist, key, key_s, title, higher_better=True, tooltip="", fmt=".1f",
+                           key_p=None, key_ps=None):
         _bar_id[0] += 1
         cid_uo = f"trBar{_bar_id[0]}_uo"
         cid_st = f"trBar{_bar_id[0]}_st"
+        cid_puo = f"trBar{_bar_id[0]}_puo"
+        cid_pst = f"trBar{_bar_id[0]}_pst"
         def _chart_data(k):
             valid = sorted([s for s in slist if s.get(k) is not None], key=lambda x: x.get(k, 0), reverse=higher_better)
             labels = [s["label"] for s in valid]
@@ -1694,16 +1875,24 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             return labels, values, hl
         l_uo, v_uo, h_uo = _chart_data(key)
         l_st, v_st, h_st = _chart_data(key_s)
+        kp = key_p or key
+        kps = key_ps or key_s
+        l_puo, v_puo, h_puo = _chart_data(kp)
+        l_pst, v_pst, h_pst = _chart_data(kps)
         direction = '<span class="rank-direction rank-up">&#9650; higher is better</span>' if higher_better else '<span class="rank-direction rank-down">&#9660; lower is better</span>'
         tip_html = f' <span class="info-icon">&#9432;<span class="info-tip">{html_mod.escape(tooltip)}</span></span>' if tooltip else ''
         n = max(len(l_uo), len(l_st), 1)
         h = max(n * 32, 180)
         _bar_init_calls.append(f'makeBarChart("{cid_uo}",{json.dumps(l_uo)},{json.dumps(v_uo)},{h_uo},"",{str(higher_better).lower()});')
         _bar_init_calls.append(f'makeBarChart("{cid_st}",{json.dumps(l_st)},{json.dumps(v_st)},{h_st},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_puo}",{json.dumps(l_puo)},{json.dumps(v_puo)},{h_puo},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_pst}",{json.dumps(l_pst)},{json.dumps(v_pst)},{h_pst},"",{str(higher_better).lower()});')
         return f'''<div class="stats-panel">
 <div class="stats-header"><h4>{html_mod.escape(title)}{tip_html}</h4>{direction}</div>
 <div class="dual-tbody dual-uo" style="height:{h}px;"><canvas id="{cid_uo}"></canvas></div>
 <div class="dual-tbody dual-starter" style="display:none;height:{h}px;"><canvas id="{cid_st}"></canvas></div>
+<div class="dual-tbody dual-proj-uo" style="display:none;height:{h}px;"><canvas id="{cid_puo}"></canvas></div>
+<div class="dual-tbody dual-proj-starter" style="display:none;height:{h}px;"><canvas id="{cid_pst}"></canvas></div>
 </div>'''
 
     _bw_id = [0]
@@ -1728,6 +1917,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                     "npw": s.get("net_per_week", 0),
                     "net_s": s.get("net_value_starter", 0),
                     "npw_s": s.get("net_per_week_starter", 0),
+                    "net_p": s.get("net_value_proj", 0),
+                    "npw_p": s.get("net_per_week_proj", 0),
+                    "net_ps": s.get("net_value_proj_starter", 0),
+                    "npw_ps": s.get("net_per_week_proj_starter", 0),
                     "rid": rid,
                     "gave": s.get("gave", []),
                     "received": s.get("received", []),
@@ -1735,6 +1928,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                     "gave_total": s.get("gave_total", 0),
                     "total_value_starter": s.get("total_value_starter", 0),
                     "gave_total_starter": s.get("gave_total_starter", 0),
+                    "total_value_proj": s.get("total_value_proj", 0),
+                    "gave_total_proj": s.get("gave_total_proj", 0),
+                    "total_value_proj_starter": s.get("total_value_proj_starter", 0),
+                    "gave_total_proj_starter": s.get("gave_total_proj_starter", 0),
                 })
         tip_html = f' <span class="info-icon">&#9432;<span class="info-tip">{html_mod.escape(tooltip)}</span></span>' if tooltip else ''
 
@@ -1749,8 +1946,14 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                 hl = " draft-highlight" if item.get("rid") == mgr_rid else ""
                 gave_html = _asset_html(item.get("gave", []))
                 rcv_html = _asset_html(item.get("received", []))
-                gt_key = "gave_total_starter" if sk.endswith("_s") else "gave_total"
-                tv_key = "total_value_starter" if sk.endswith("_s") else "total_value"
+                _sk_map = {"_s": ("gave_total_starter", "total_value_starter"),
+                           "_p": ("gave_total_proj", "total_value_proj"),
+                           "_ps": ("gave_total_proj_starter", "total_value_proj_starter")}
+                gt_key, tv_key = "gave_total", "total_value"
+                for sfx, (gk, tk) in _sk_map.items():
+                    if sk.endswith(sfx):
+                        gt_key, tv_key = gk, tk
+                        break
                 r += (f'<tr class="bw-row{hl}" style="cursor:pointer;" onclick="var d=document.getElementById(\'{row_id}\');var a=this.querySelector(\'.bw-arrow\');d.style.display=d.style.display===\'none\'?\'\':\'none\';a.textContent=d.style.display===\'none\'?\'\\u25B6\':\'\\u25BC\';">'
                       f'<td style="white-space:nowrap;"><span class="bw-arrow">&#9654;</span> {i}</td><td>{html_mod.escape(item["label"])}</td><td>{html_mod.escape(item["partner"])}</td><td style="white-space:nowrap;">{item["when"]}</td><td><span class="{cls}">{val_str}</span></td></tr>\n')
                 r += (f'<tr id="{row_id}" style="display:none;background:#f8f9fa;"><td colspan="5">'
@@ -1760,8 +1963,12 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                       f'</div></td></tr>\n')
             return r
 
+        sort_key_p = sort_key + "_p"
+        sort_key_ps = sort_key + "_ps"
         sorted_uo = sorted(all_sides, key=lambda x: x.get(sort_key, 0), reverse=True)
         sorted_st = sorted(all_sides, key=lambda x: x.get(sort_key_s, 0), reverse=True)
+        sorted_puo = sorted(all_sides, key=lambda x: x.get(sort_key_p, 0), reverse=True)
+        sorted_pst = sorted(all_sides, key=lambda x: x.get(sort_key_ps, 0), reverse=True)
         val_col = html_mod.escape(title.split(" ")[-1])
 
         def _half(sorted_list, sk, heading_cls, heading_icon, heading_text):
@@ -1778,19 +1985,26 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
 
         uo_html = _half(sorted_uo, sort_key, "#155724", "\U0001f3c6", "Best 5")
         st_html = _half(sorted_st, sort_key_s, "#155724", "\U0001f3c6", "Best 5")
+        puo_html = _half(sorted_puo, sort_key_p, "#155724", "\U0001f3c6", "Best 5")
+        pst_html = _half(sorted_pst, sort_key_ps, "#155724", "\U0001f3c6", "Best 5")
 
         return f'''<div class="stats-panel" style="grid-column: span 2;">
 <div class="stats-header"><h4>{html_mod.escape(title)}{tip_html}</h4></div>
 <div class="dual-bw dual-uo" style="display:flex;gap:20px;flex-wrap:wrap;">{uo_html}</div>
 <div class="dual-bw dual-starter" style="display:none;">{st_html}</div>
+<div class="dual-bw dual-proj-uo" style="display:none;gap:20px;flex-wrap:wrap;">{puo_html}</div>
+<div class="dual-bw dual-proj-starter" style="display:none;">{pst_html}</div>
 </div>'''
 
     def _trade_stats_section(trades_subset):
         slist = _build_trade_mgr_stats(trades_subset)
         return (
-            _trade_stats_table(slist, "total_net", "total_net_s", "Net Trade Value", True, "Sum of (received \u2212 gave) across all trades. Higher = gained more from trades.") +
-            _trade_stats_table(slist, "avg_grade_num", "avg_grade_num_s", "Avg Trade Grade", True, "Average letter grade (A=4, B=3, C=2, D=1, F=0). Higher = consistently better outcomes.", fmt=".2f") +
-            _trade_stats_table(slist, "win_pct", "win_pct_s", "Trade Win %", True, "% of trades where you received more value than you gave away.") +
+            _trade_stats_table(slist, "total_net", "total_net_s", "Net Trade Value", True, "Sum of (received \u2212 gave) across all trades. Higher = gained more from trades.",
+                               key_p="total_net_p", key_ps="total_net_ps") +
+            _trade_stats_table(slist, "avg_grade_num", "avg_grade_num_s", "Avg Trade Grade", True, "Average letter grade (A=4, B=3, C=2, D=1, F=0). Higher = consistently better outcomes.", fmt=".2f",
+                               key_p="avg_grade_num_p", key_ps="avg_grade_num_ps") +
+            _trade_stats_table(slist, "win_pct", "win_pct_s", "Trade Win %", True, "% of trades where you received more value than you gave away.",
+                               key_p="win_pct_p", key_ps="win_pct_ps") +
             _best_worst_trades_table(trades_subset, "net", "Best & Worst Trades by Net", "Top 5 and bottom 5 individual trade sides ranked by net pts (received \u2212 gave).") +
             _best_worst_trades_table(trades_subset, "npw", "Best & Worst Trades by Net/Wk", "Top 5 and bottom 5 individual trade sides ranked by net pts per week since the trade.")
         )
@@ -1817,8 +2031,8 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
     <table class="draft-table sortable-table" id="myTradeTable">
       <thead><tr>
         <th data-col="0">When <span class="info-icon">&#9432;<span class="info-tip">Season and week the trade occurred</span></span></th><th data-col="1">Partner <span class="info-icon">&#9432;<span class="info-tip">Who you traded with</span></span></th>
-        <th>Gave <span class="info-icon">&#9432;<span class="info-tip">Assets given away with all-time Universal Optimal Pts from trade week onward / weeks scored</span></span></th>
-        <th>Received <span class="info-icon">&#9432;<span class="info-tip">Assets received with all-time Universal Optimal Pts from trade week onward / weeks scored</span></span></th>
+        <th>Gave <span class="info-icon">&#9432;<span class="info-tip">Assets given away with <span class="dual-val" data-uo="Universal Optimal" data-starter="Starter" data-proj-uo="Projected Optimal" data-proj-starter="Projected Starter">Universal Optimal</span> Pts from trade week onward / weeks scored</span></span></th>
+        <th>Received <span class="info-icon">&#9432;<span class="info-tip">Assets received with <span class="dual-val" data-uo="Universal Optimal" data-starter="Starter" data-proj-uo="Projected Optimal" data-proj-starter="Projected Starter">Universal Optimal</span> Pts from trade week onward / weeks scored</span></span></th>
         <th data-col="4">Rcv Value <span class="info-icon">&#9432;<span class="info-tip">Total pts scored by received assets from trade week onward</span></span></th><th data-col="5">Gave Value <span class="info-icon">&#9432;<span class="info-tip">Total pts scored by given assets from trade week onward</span></span></th><th data-col="6">Net <span class="info-icon">&#9432;<span class="info-tip">Received value minus gave value</span></span></th>
         <th data-col="7">Net/Wk <span class="info-icon">&#9432;<span class="info-tip">Net pts divided by weeks since trade</span></span></th>
         <th data-col="8">Grade <span class="info-icon">&#9432;<span class="info-tip">Percentile-based: A = top 20%, B = 60-80th, C = 40-60th, D = 20-40th, F = bottom 20%</span></span></th>
@@ -1830,8 +2044,8 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
     <table class="draft-table sortable-table" id="allTradeTable">
       <thead><tr>
         <th data-col="0">When <span class="info-icon">&#9432;<span class="info-tip">Season and week the trade occurred</span></span></th><th data-col="1">Manager <span class="info-icon">&#9432;<span class="info-tip">Manager who made the trade</span></span></th><th data-col="2">Partner <span class="info-icon">&#9432;<span class="info-tip">Who they traded with</span></span></th>
-        <th>Gave <span class="info-icon">&#9432;<span class="info-tip">Assets given away with all-time Universal Optimal Pts from trade week onward / weeks scored</span></span></th>
-        <th>Received <span class="info-icon">&#9432;<span class="info-tip">Assets received with all-time Universal Optimal Pts from trade week onward / weeks scored</span></span></th>
+        <th>Gave <span class="info-icon">&#9432;<span class="info-tip">Assets given away with <span class="dual-val" data-uo="Universal Optimal" data-starter="Starter" data-proj-uo="Projected Optimal" data-proj-starter="Projected Starter">Universal Optimal</span> Pts from trade week onward / weeks scored</span></span></th>
+        <th>Received <span class="info-icon">&#9432;<span class="info-tip">Assets received with <span class="dual-val" data-uo="Universal Optimal" data-starter="Starter" data-proj-uo="Projected Optimal" data-proj-starter="Projected Starter">Universal Optimal</span> Pts from trade week onward / weeks scored</span></span></th>
         <th data-col="5">Rcv Value <span class="info-icon">&#9432;<span class="info-tip">Total pts scored by received assets from trade week onward</span></span></th><th data-col="6">Gave Value <span class="info-icon">&#9432;<span class="info-tip">Total pts scored by given assets from trade week onward</span></span></th><th data-col="7">Net <span class="info-icon">&#9432;<span class="info-tip">Received value minus gave value</span></span></th>
         <th data-col="8">Net/Wk <span class="info-icon">&#9432;<span class="info-tip">Net pts divided by weeks since trade</span></span></th>
         <th data-col="9">Grade <span class="info-icon">&#9432;<span class="info-tip">Percentile-based: A = top 20%, B = 60-80th, C = 40-60th, D = 20-40th, F = bottom 20%</span></span></th>
@@ -1873,27 +2087,31 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         # Values
         av = w.get("add_value", 0)
         av_s = w.get("add_starter", 0)
+        av_p = w.get("add_proj", 0)
+        av_ps = w.get("add_proj_starter", 0)
         aw = w.get("add_weeks", 0)
         aw_s = w.get("add_starter_weeks", 0)
         dv = w.get("drop_value", 0)
         dv_s = w.get("drop_starter", 0)
         nv = w.get("net_value", 0)
         nv_s = w.get("net_value_starter", 0)
+        nv_p = w.get("net_value_proj", 0)
+        nv_ps = w.get("net_value_proj_starter", 0)
         npw = w.get("net_per_week", 0)
         npw_s = w.get("net_per_week_starter", 0)
+        npw_p = w.get("net_per_week_proj", 0)
+        npw_ps = w.get("net_per_week_proj_starter", 0)
         g = w.get("grade", "N/A")
         g_s = w.get("grade_starter", "N/A")
+        g_p = w.get("grade_proj", "N/A")
+        g_ps = w.get("grade_proj_starter", "N/A")
         g_cls = _grade_cls.get(g, "")
         g_cls_s = _grade_cls.get(g_s, "")
+        g_cls_p = _grade_cls.get(g_p, "")
+        g_cls_ps = _grade_cls.get(g_ps, "")
 
-        n_cls = "diff-positive" if nv > 0 else ("diff-negative" if nv < 0 else "")
-        n_str = f"+{nv:,.1f}" if nv > 0 else f"{nv:,.1f}"
-        n_cls_s = "diff-positive" if nv_s > 0 else ("diff-negative" if nv_s < 0 else "")
-        n_str_s = f"+{nv_s:,.1f}" if nv_s > 0 else f"{nv_s:,.1f}"
-        npw_cls = "diff-positive" if npw > 0 else ("diff-negative" if npw < 0 else "")
-        npw_str = f"+{npw:,.1f}" if npw > 0 else f"{npw:,.1f}"
-        npw_cls_s = "diff-positive" if npw_s > 0 else ("diff-negative" if npw_s < 0 else "")
-        npw_str_s = f"+{npw_s:,.1f}" if npw_s > 0 else f"{npw_s:,.1f}"
+        def _nc(v): return "diff-positive" if v > 0 else ("diff-negative" if v < 0 else "")
+        def _ns(v): return f"+{v:,.1f}" if v > 0 else f"{v:,.1f}"
 
         hl = ' class="draft-highlight"' if rid == mgr_rid and show_manager else ""
         mgr_cell = f'<td>{label}</td>' if show_manager else ""
@@ -1902,20 +2120,44 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         player_cell = f'<td>{pos_tag}<b>{pn}</b></td>'
         dropped_cell = f'<td>{dp_html}</td>'
         bid_cell = f'<td>{bid_str}</td>'
-        pts_cell = f'<td class="dual-val" data-uo="{av:,.1f} / {aw}w" data-starter="{av_s:,.1f} / {aw_s}w" data-sort="{av:.1f}" data-uo-sort="{av:.1f}" data-starter-sort="{av_s:.1f}">{av:,.1f} / {aw}w</td>'
-        net_cell = f'<td class="dual-val" data-sort="{nv:.1f}" data-uo=\'<span class="{n_cls}">{n_str}</span>\' data-starter=\'<span class="{n_cls_s}">{n_str_s}</span>\' data-uo-sort="{nv:.1f}" data-starter-sort="{nv_s:.1f}"><span class="{n_cls}">{n_str}</span></td>'
-        npw_cell = f'<td class="dual-val" data-sort="{npw:.2f}" data-uo=\'<span class="{npw_cls}">{npw_str}</span>\' data-starter=\'<span class="{npw_cls_s}">{npw_str_s}</span>\' data-uo-sort="{npw:.2f}" data-starter-sort="{npw_s:.2f}"><span class="{npw_cls}">{npw_str}</span></td>'
-        grade_cell = f'<td class="dual-val" data-uo=\'<span class="trade-grade {g_cls}">{g}</span>\' data-starter=\'<span class="trade-grade {g_cls_s}">{g_s}</span>\'><span class="trade-grade {g_cls}">{g}</span></td>'
+        pts_cell = (f'<td class="dual-val" data-uo="{av:,.1f} / {aw}w" data-starter="{av_s:,.1f} / {aw_s}w" '
+                    f'data-proj-uo="{av_p:,.1f} / {aw}w" data-proj-starter="{av_ps:,.1f} / {aw_s}w" '
+                    f'data-sort="{av:.1f}" data-uo-sort="{av:.1f}" data-starter-sort="{av_s:.1f}" '
+                    f'data-proj-uo-sort="{av_p:.1f}" data-proj-starter-sort="{av_ps:.1f}">{av:,.1f} / {aw}w</td>')
+        net_cell = (f'<td class="dual-val" data-sort="{nv:.1f}" '
+                    f'data-uo=\'<span class="{_nc(nv)}">{_ns(nv)}</span>\' '
+                    f'data-starter=\'<span class="{_nc(nv_s)}">{_ns(nv_s)}</span>\' '
+                    f'data-proj-uo=\'<span class="{_nc(nv_p)}">{_ns(nv_p)}</span>\' '
+                    f'data-proj-starter=\'<span class="{_nc(nv_ps)}">{_ns(nv_ps)}</span>\' '
+                    f'data-uo-sort="{nv:.1f}" data-starter-sort="{nv_s:.1f}" data-proj-uo-sort="{nv_p:.1f}" data-proj-starter-sort="{nv_ps:.1f}">'
+                    f'<span class="{_nc(nv)}">{_ns(nv)}</span></td>')
+        npw_cell = (f'<td class="dual-val" data-sort="{npw:.2f}" '
+                    f'data-uo=\'<span class="{_nc(npw)}">{_ns(npw)}</span>\' '
+                    f'data-starter=\'<span class="{_nc(npw_s)}">{_ns(npw_s)}</span>\' '
+                    f'data-proj-uo=\'<span class="{_nc(npw_p)}">{_ns(npw_p)}</span>\' '
+                    f'data-proj-starter=\'<span class="{_nc(npw_ps)}">{_ns(npw_ps)}</span>\' '
+                    f'data-uo-sort="{npw:.2f}" data-starter-sort="{npw_s:.2f}" data-proj-uo-sort="{npw_p:.2f}" data-proj-starter-sort="{npw_ps:.2f}">'
+                    f'<span class="{_nc(npw)}">{_ns(npw)}</span></td>')
+        grade_cell = (f'<td class="dual-val" '
+                      f'data-uo=\'<span class="trade-grade {g_cls}">{g}</span>\' '
+                      f'data-starter=\'<span class="trade-grade {g_cls_s}">{g_s}</span>\' '
+                      f'data-proj-uo=\'<span class="trade-grade {g_cls_p}">{g_p}</span>\' '
+                      f'data-proj-starter=\'<span class="trade-grade {g_cls_ps}">{g_ps}</span>\''
+                      f'><span class="trade-grade {g_cls}">{g}</span></td>')
 
         # Net Pts / FAAB
         if bid > 0:
             npf = round(nv / bid, 1)
             npf_s = round(nv_s / bid, 1)
-            npf_cls = "diff-positive" if npf > 0 else ("diff-negative" if npf < 0 else "")
-            npf_str = f"+{npf:,.1f}" if npf > 0 else f"{npf:,.1f}"
-            npf_cls_s = "diff-positive" if npf_s > 0 else ("diff-negative" if npf_s < 0 else "")
-            npf_str_s = f"+{npf_s:,.1f}" if npf_s > 0 else f"{npf_s:,.1f}"
-            npf_cell = f'<td class="dual-val" data-sort="{npf:.1f}" data-uo=\'<span class="{npf_cls}">{npf_str}</span>\' data-starter=\'<span class="{npf_cls_s}">{npf_str_s}</span>\' data-uo-sort="{npf:.1f}" data-starter-sort="{npf_s:.1f}"><span class="{npf_cls}">{npf_str}</span></td>'
+            npf_p = round(nv_p / bid, 1)
+            npf_ps = round(nv_ps / bid, 1)
+            npf_cell = (f'<td class="dual-val" data-sort="{npf:.1f}" '
+                        f'data-uo=\'<span class="{_nc(npf)}">{_ns(npf)}</span>\' '
+                        f'data-starter=\'<span class="{_nc(npf_s)}">{_ns(npf_s)}</span>\' '
+                        f'data-proj-uo=\'<span class="{_nc(npf_p)}">{_ns(npf_p)}</span>\' '
+                        f'data-proj-starter=\'<span class="{_nc(npf_ps)}">{_ns(npf_ps)}</span>\' '
+                        f'data-uo-sort="{npf:.1f}" data-starter-sort="{npf_s:.1f}" data-proj-uo-sort="{npf_p:.1f}" data-proj-starter-sort="{npf_ps:.1f}">'
+                        f'<span class="{_nc(npf)}">{_ns(npf)}</span></td>')
         else:
             npf_cell = '<td data-sort="999999" style="color:#888;">FA</td>'
 
@@ -1925,7 +2167,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
 
         return (f'<tr{hl} data-wseason="{season}">'
                 f'<td data-sort="{ts}" style="white-space:nowrap;">{when_str}</td>{mgr_cell}{player_cell}{dropped_cell}'
-                f'{bid_cell}{pts_cell}{net_cell}{npw_cell}{npf_cell}{grade_cell}</tr>\n')
+                f'{bid_cell}{pts_cell}{net_cell}{npw_cell}{npf_cell}</tr>\n')
 
     my_waiver_rows = "".join(_waiver_row(w) for w in my_waivers)
     all_waiver_rows = "".join(_waiver_row(w, show_manager=True) for w in all_waivers)
@@ -1939,18 +2181,30 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                 mgr_stats[rid] = {"label": w.get("label", "?"), "rid": rid,
                                   "grades": [], "net_values": [], "n_pickups": 0,
                                   "total_bid": 0, "wins": 0, "losses": 0,
-                                  "grades_s": [], "net_values_s": [], "wins_s": 0, "losses_s": 0}
+                                  "grades_s": [], "net_values_s": [], "wins_s": 0, "losses_s": 0,
+                                  "grades_p": [], "net_values_p": [], "wins_p": 0, "losses_p": 0,
+                                  "grades_ps": [], "net_values_ps": [], "wins_ps": 0, "losses_ps": 0}
             st = mgr_stats[rid]
             g = w.get("grade", "N/A")
             g_s = w.get("grade_starter", "N/A")
+            g_p = w.get("grade_proj", "N/A")
+            g_ps = w.get("grade_proj_starter", "N/A")
             if g != "N/A":
                 st["grades"].append(g)
             if g_s != "N/A":
                 st["grades_s"].append(g_s)
+            if g_p != "N/A":
+                st["grades_p"].append(g_p)
+            if g_ps != "N/A":
+                st["grades_ps"].append(g_ps)
             nv = w.get("net_value", 0)
             nv_s = w.get("net_value_starter", 0)
+            nv_p = w.get("net_value_proj", 0)
+            nv_ps = w.get("net_value_proj_starter", 0)
             st["net_values"].append(nv)
             st["net_values_s"].append(nv_s)
+            st["net_values_p"].append(nv_p)
+            st["net_values_ps"].append(nv_ps)
             st["n_pickups"] += 1
             st["total_bid"] += w.get("waiver_bid", 0)
             if nv > 0:
@@ -1961,6 +2215,14 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                 st["wins_s"] += 1
             elif nv_s < 0:
                 st["losses_s"] += 1
+            if nv_p > 0:
+                st["wins_p"] += 1
+            elif nv_p < 0:
+                st["losses_p"] += 1
+            if nv_ps > 0:
+                st["wins_ps"] += 1
+            elif nv_ps < 0:
+                st["losses_ps"] += 1
         slist = list(mgr_stats.values())
         for s in slist:
             s["avg_grade_num"] = sum(_g2n.get(g, 0) for g in s["grades"]) / max(len(s["grades"]), 1)
@@ -1969,13 +2231,22 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             s["avg_grade_num_s"] = sum(_g2n.get(g, 0) for g in s["grades_s"]) / max(len(s["grades_s"]), 1)
             s["total_net_s"] = round(sum(s["net_values_s"]), 1)
             s["win_pct_s"] = round(s["wins_s"] / max(s["n_pickups"], 1) * 100, 1)
+            s["avg_grade_num_p"] = sum(_g2n.get(g, 0) for g in s["grades_p"]) / max(len(s["grades_p"]), 1)
+            s["total_net_p"] = round(sum(s["net_values_p"]), 1)
+            s["win_pct_p"] = round(s["wins_p"] / max(s["n_pickups"], 1) * 100, 1)
+            s["avg_grade_num_ps"] = sum(_g2n.get(g, 0) for g in s["grades_ps"]) / max(len(s["grades_ps"]), 1)
+            s["total_net_ps"] = round(sum(s["net_values_ps"]), 1)
+            s["win_pct_ps"] = round(s["wins_ps"] / max(s["n_pickups"], 1) * 100, 1)
             s["faab_per_pickup"] = round(s["total_bid"] / max(s["n_pickups"], 1), 1)
         return slist
 
-    def _waiver_stats_table(slist, key, key_s, title, higher_better=True, tooltip="", fmt=".1f"):
+    def _waiver_stats_table(slist, key, key_s, title, higher_better=True, tooltip="", fmt=".1f",
+                             key_p=None, key_ps=None):
         _bar_id[0] += 1
         cid_uo = f"wvBar{_bar_id[0]}_uo"
         cid_st = f"wvBar{_bar_id[0]}_st"
+        cid_puo = f"wvBar{_bar_id[0]}_puo"
+        cid_pst = f"wvBar{_bar_id[0]}_pst"
         def _chart_data(k):
             valid = sorted([s for s in slist if s.get(k) is not None], key=lambda x: x.get(k, 0), reverse=higher_better)
             labels = [s["label"] for s in valid]
@@ -1984,24 +2255,33 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             return labels, values, hl
         l_uo, v_uo, h_uo = _chart_data(key)
         l_st, v_st, h_st = _chart_data(key_s)
+        kp = key_p or key
+        kps = key_ps or key_s
+        l_puo, v_puo, h_puo = _chart_data(kp)
+        l_pst, v_pst, h_pst = _chart_data(kps)
         direction = '<span class="rank-direction rank-up">&#9650; higher is better</span>' if higher_better else '<span class="rank-direction rank-down">&#9660; lower is better</span>'
         tip_html = f' <span class="info-icon">&#9432;<span class="info-tip">{html_mod.escape(tooltip)}</span></span>' if tooltip else ''
         n = max(len(l_uo), len(l_st), 1)
         h = max(n * 32, 180)
         _bar_init_calls.append(f'makeBarChart("{cid_uo}",{json.dumps(l_uo)},{json.dumps(v_uo)},{h_uo},"",{str(higher_better).lower()});')
         _bar_init_calls.append(f'makeBarChart("{cid_st}",{json.dumps(l_st)},{json.dumps(v_st)},{h_st},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_puo}",{json.dumps(l_puo)},{json.dumps(v_puo)},{h_puo},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_pst}",{json.dumps(l_pst)},{json.dumps(v_pst)},{h_pst},"",{str(higher_better).lower()});')
         return f'''<div class="stats-panel">
 <div class="stats-header"><h4>{html_mod.escape(title)}{tip_html}</h4>{direction}</div>
 <div class="dual-tbody dual-uo" style="height:{h}px;"><canvas id="{cid_uo}"></canvas></div>
 <div class="dual-tbody dual-starter" style="display:none;height:{h}px;"><canvas id="{cid_st}"></canvas></div>
+<div class="dual-tbody dual-proj-uo" style="display:none;height:{h}px;"><canvas id="{cid_puo}"></canvas></div>
+<div class="dual-tbody dual-proj-starter" style="display:none;height:{h}px;"><canvas id="{cid_pst}"></canvas></div>
 </div>'''
 
     def _waiver_stats_section(waivers_subset):
         slist = _build_waiver_mgr_stats(waivers_subset)
         return (
-            _waiver_stats_table(slist, "total_net", "total_net_s", "Net Waiver Value", True, "Sum of (added player \u2212 dropped player) across all pickups.") +
-            _waiver_stats_table(slist, "avg_grade_num", "avg_grade_num_s", "Avg Waiver Grade", True, "Average letter grade (A=4 ... F=0).", fmt=".2f") +
-            _waiver_stats_table(slist, "win_pct", "win_pct_s", "Pickup Hit Rate", True, "% of pickups where the added player outscored the dropped player.") +
+            _waiver_stats_table(slist, "total_net", "total_net_s", "Net Waiver Value", True, "Sum of (added player \u2212 dropped player) across all pickups.",
+                                key_p="total_net_p", key_ps="total_net_ps") +
+            _waiver_stats_table(slist, "win_pct", "win_pct_s", "Pickup Hit Rate", True, "% of pickups where the added player outscored the dropped player.",
+                                key_p="win_pct_p", key_ps="win_pct_ps") +
             _waiver_stats_table(slist, "n_pickups", "n_pickups", "Total Pickups", True, "Number of waiver/FA transactions.") +
             _waiver_stats_table(slist, "total_bid", "total_bid", "Total FAAB Spent", False, "Sum of all FAAB bids.") +
             _waiver_stats_table(slist, "faab_per_pickup", "faab_per_pickup", "FAAB per Pickup", False, "Average FAAB spent per waiver/FA transaction.")
@@ -2032,11 +2312,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         <th data-col="1">Player <span class="info-icon">&#9432;<span class="info-tip">Player picked up</span></span></th>
         <th data-col="2">Dropped <span class="info-icon">&#9432;<span class="info-tip">Player dropped to make room for the pickup</span></span></th>
         <th data-col="3">Bid <span class="info-icon">&#9432;<span class="info-tip">FAAB bid amount. $0 = free agent claim</span></span></th>
-        <th data-col="4">Pts Scored <span class="info-icon">&#9432;<span class="info-tip">Points from pickup week onward. Week count = weeks with positive optimal score (UO) or weeks in starting lineup (Starter)</span></span></th>
+        <th data-col="4">Pts Scored <span class="info-icon">&#9432;<span class="info-tip">Points from pickup week onward using <span class="dual-val" data-uo="Universal Optimal" data-starter="Starter" data-proj-uo="Projected Optimal" data-proj-starter="Projected Starter">Universal Optimal</span> scoring</span></span></th>
         <th data-col="5">Net Pts <span class="info-icon">&#9432;<span class="info-tip">Added player pts minus dropped player pts</span></span></th>
         <th data-col="6">Net/Wk <span class="info-icon">&#9432;<span class="info-tip">Net pts divided by weeks since pickup</span></span></th>
         <th data-col="7">Net/FAAB <span class="info-icon">&#9432;<span class="info-tip">Net Pts divided by FAAB bid. FA = free agent ($0 bid).</span></span></th>
-        <th data-col="8">Grade <span class="info-icon">&#9432;<span class="info-tip">Percentile-based on Net Pts across all pickups: A = top 20% (≥ 80th pctl), B = 60–80th, C = 40–60th, D = 20–40th, F = bottom 20%</span></span></th>
       </tr></thead>
       <tbody>{my_waiver_rows}</tbody>
     </table>
@@ -2049,11 +2328,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         <th data-col="2">Player <span class="info-icon">&#9432;<span class="info-tip">Player picked up</span></span></th>
         <th data-col="3">Dropped <span class="info-icon">&#9432;<span class="info-tip">Player dropped to make room for the pickup</span></span></th>
         <th data-col="4">Bid <span class="info-icon">&#9432;<span class="info-tip">FAAB bid amount. $0 = free agent claim</span></span></th>
-        <th data-col="5">Pts Scored <span class="info-icon">&#9432;<span class="info-tip">Points from pickup week onward. Week count = weeks with positive optimal score (UO) or weeks in starting lineup (Starter)</span></span></th>
+        <th data-col="5">Pts Scored <span class="info-icon">&#9432;<span class="info-tip">Points from pickup week onward using <span class="dual-val" data-uo="Universal Optimal" data-starter="Starter" data-proj-uo="Projected Optimal" data-proj-starter="Projected Starter">Universal Optimal</span> scoring</span></span></th>
         <th data-col="6">Net Pts <span class="info-icon">&#9432;<span class="info-tip">Added player pts minus dropped player pts</span></span></th>
         <th data-col="7">Net/Wk <span class="info-icon">&#9432;<span class="info-tip">Net pts divided by weeks since pickup</span></span></th>
         <th data-col="8">Net/FAAB <span class="info-icon">&#9432;<span class="info-tip">Net Pts divided by FAAB bid. FA = free agent ($0 bid).</span></span></th>
-        <th data-col="9">Grade <span class="info-icon">&#9432;<span class="info-tip">Percentile-based on Net Pts across all pickups: A = top 20% (≥ 80th pctl), B = 60–80th, C = 40–60th, D = 20–40th, F = bottom 20%</span></span></th>
       </tr></thead>
       <tbody>{all_waiver_rows}</tbody>
     </table>
@@ -2127,14 +2405,14 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
     <div class="luck-card-sub">{total_actual:,.1f} actual vs {total_proj:,.1f} projected</div>
   </div>
   <div class="luck-card">
-    <div class="luck-card-title">Proj-Optimal Would Help</div>
+    <div class="luck-card-title">Projected Lineup Scored More</div>
     <div class="luck-card-value">{proj_better} / {weeks_counted}</div>
     <div class="luck-card-sub">Weeks where projection-based lineup would have scored more ({proj_pts_gained:,.1f} pts total)</div>
   </div>
   <div class="luck-card">
-    <div class="luck-card-title">Lineup Accuracy</div>
+    <div class="luck-card-title">Started Matched Projected</div>
     <div class="luck-card-value">{accuracy_pct}%</div>
-    <div class="luck-card-sub">{weeks_counted - lineup_mistakes_total}/{weeks_counted} weeks matched proj-optimal lineup</div>
+    <div class="luck-card-sub">You started the projected optimal lineup {weeks_counted - lineup_mistakes_total}/{weeks_counted} weeks</div>
   </div>
 </div>'''
 
@@ -2186,7 +2464,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         "Lost despite being projected to win.", higher_better=False, color="#c0392b")
     luck_charts_html += _luck_leaderboard_chart("pts_vs_proj", "Pts vs Projections",
         "Total actual points minus total projected points. Positive = outperformed projections.", higher_better=True, color="#FF8C00")
-    luck_charts_html += _luck_leaderboard_chart("lineup_accuracy", "Lineup Accuracy %",
+    luck_charts_html += _luck_leaderboard_chart("lineup_accuracy", "Started Matched Projected %",
         "Percentage of weeks where actual lineup matched the projection-optimal lineup.", higher_better=True, color="#2ecc71")
     luck_charts_html += _luck_leaderboard_chart("avg_weekly_variance", "Avg Weekly Boom/Bust",
         "Average absolute difference between actual and projected points across all rostered players per week. Higher = more volatile.", higher_better=False, color="#9b59b6")
@@ -2203,11 +2481,16 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         for item in items[:10]:
             name = item[0]
             total = item[1] if len(item) > 1 else 0
-            wrong = item[2] if len(item) > 2 else 0
-            wrong_color = "#c0392b" if wrong > 0 else "#888"
-            rows += f'<tr><td>{name}</td><td>{total}</td><td style="color:{wrong_color};font-weight:700;">{wrong}</td></tr>'
+            swung_weeks = item[3] if len(item) > 3 else []
+            swung_count = len(swung_weeks)
+            swung_color = "#c0392b" if swung_count > 0 else "#888"
+            weeks_str = ", ".join(swung_weeks) if swung_weeks else ""
+            toggle_cls = ' class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"' if weeks_str else ""
+            rows += f'<tr{toggle_cls}><td>{name}</td><td>{total}</td><td style="color:{swung_color};font-weight:700;">{swung_count}</td></tr>'
+            if weeks_str:
+                rows += f'<tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: {weeks_str}</td></tr>'
         return f'''<table class="draft-table"><thead><tr>
-        <th>Player</th><th>Times</th><th>{wrong_label} <span class="info-icon">&#9432;<span class="info-tip">Times the proj-optimal lineup would have actually scored more — meaning the decision to deviate was costly.</span></span></th></tr></thead><tbody>{rows}</tbody></table>'''
+        <th>Player</th><th>Times</th><th>{wrong_label} <span class="info-icon">&#9432;<span class="info-tip">Number of games where deviating from the projected sit/start decision flipped the win/loss outcome.</span></span></th></tr></thead><tbody>{rows}</tbody></table>'''
 
     lineup_decision_html = f'''<div class="luck-lineup-grid">
   <div class="luck-lineup-panel">
@@ -2277,7 +2560,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
               <td style="color:{role_color};font-weight:700;">{role}</td>
               <td>{winner_name}</td>
               <td>{loser_name}</td>
-              <td style="color:#c0392b;">{proj_spread:+.1f}</td>
+              <td style="color:#c0392b;">{proj_spread:+.2f}</td>
               <td style="color:#27ae60;">+{u["actual_margin"]}</td>
               <td style="font-weight:700;">{u["proj_diff"]}</td>
             </tr>'''
@@ -2674,6 +2957,9 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
 <div class="scoring-toggle" id="scoringToggle">
   <span class="active" onclick="setScoring('uo')">Universal Optimal</span>
   <span onclick="setScoring('starter')">Starter Pts</span>
+  <span style="border-left:2px solid #333;margin:0 2px;"></span>
+  <span class="active" onclick="setSource('actual')">Actual</span>
+  <span onclick="setSource('proj')">Projected</span>
 </div>
 <div class="header">
     <h1>{franchise}</h1>
@@ -2815,6 +3101,12 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
       <div class="eff-pct-big">{mgr_eff_pct_at:.1f}%</div>
       <div class="eff-pct-sub">Rank #{mgr_rank_at} of {league_size} · {mgr_actual_pts_at:,.1f} / {mgr_optimal_pts_at:,.1f} optimal pts</div>
     </div>
+    <div class="eff-pct-card">
+      <h3>Optimal Lineup Started</h3>
+      <div class="eff-pct-desc">weeks you started the actual optimal lineup</div>
+      <div class="eff-pct-big">{opt_started_pct:.1f}%</div>
+      <div class="eff-pct-sub">{mistakes_pw}/{mistakes_tw} weeks with the optimal lineup</div>
+    </div>
   </div>
   <table class="eff-table eff-unified">
     <thead>
@@ -2881,9 +3173,9 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
       <div class="methodology-card">
         <h3>How Draft Grades Are Calculated</h3>
         <div class="method-section">
-          <h4>1. Universal Optimal Points</h4>
-          <p>The core metric. For each week of play, every player is evaluated against <em>every team's</em> roster. If a player would make a team's mathematically optimal starting lineup, they receive credit equal to their points for that week on that team. The credit is then <strong>averaged across all teams</strong> in the league.</p>
-          <p>This produces a team-neutral value: a player who would start on 8 of 10 teams gets more credit than one who would only start on 3.</p>
+          <h4><span class="dual-val" data-uo="1. Universal Optimal Points" data-starter="1. Starter Points" data-proj-uo="1. Projected Universal Optimal Points" data-proj-starter="1. Projected Starter Points">1. Universal Optimal Points</span></h4>
+          <p class="dual-val" data-uo="The core metric. For each week of play, every player is evaluated against &lt;em&gt;every team's&lt;/em&gt; roster. If a player would make a team's mathematically optimal starting lineup, they receive credit equal to their &lt;strong&gt;actual points&lt;/strong&gt; for that week on that team. The credit is then &lt;strong&gt;averaged across all teams&lt;/strong&gt; in the league." data-starter="For each week a player was actually started, they receive their &lt;strong&gt;actual points scored&lt;/strong&gt;. This measures real production in the weeks your manager chose to play them." data-proj-uo="For each week of play, every player is evaluated against &lt;em&gt;every team's&lt;/em&gt; roster using &lt;strong&gt;projected points&lt;/strong&gt; (pre-game projections from Sleeper). If a player would make a team's projected-optimal lineup, they receive their projected points. The credit is &lt;strong&gt;averaged across all teams&lt;/strong&gt;." data-proj-starter="For each week a player was actually started, they receive their &lt;strong&gt;projected points&lt;/strong&gt; (pre-game projections from Sleeper) rather than actual points scored. This measures perceived value at the time of lineup decisions.">The core metric. For each week of play, every player is evaluated against <em>every team's</em> roster. If a player would make a team's mathematically optimal starting lineup, they receive credit equal to their points for that week on that team. The credit is then <strong>averaged across all teams</strong> in the league.</p>
+          <p class="dual-val" data-uo="This produces a team-neutral value: a player who would start on 8 of 10 teams gets more credit than one who would only start on 3." data-starter="Unlike Universal Optimal, this only counts weeks where the manager actively chose to start the player." data-proj-uo="This produces a team-neutral value using projected points: measures expected value before games are played." data-proj-starter="This shows how much projected value your starters were expected to produce in the weeks they played.">This produces a team-neutral value: a player who would start on 8 of 10 teams gets more credit than one who would only start on 3.</p>
         </div>
         <div class="method-section">
           <h4>2. Available Alternatives Pool</h4>
@@ -2899,8 +3191,8 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
           <h4>3. Raw RADP Score</h4>
           <p>Each pick's raw score combines two factors:</p>
           <ul>
-            <li><strong>Percentile</strong> — What fraction of available alternatives did you outperform? If your pick has higher Universal Optimal Pts than 80% of alternatives, your percentile is 0.80. When alternatives tie with your pick exactly, each tied player counts as half a win (0.5) rather than a full win (1.0).</li>
-            <li><strong>Value Ratio</strong> — Your pick's Universal Optimal Pts divided by the best available alternative's. Penalizes picks where the gap to the best available was large.</li>
+            <li><strong>Percentile</strong> — What fraction of available alternatives did you outperform? If your pick has higher <span class="dual-val" data-uo="Universal Optimal Pts" data-starter="Starter Pts" data-proj-uo="Projected Optimal Pts" data-proj-starter="Projected Starter Pts">Universal Optimal Pts</span> than 80% of alternatives, your percentile is 0.80. When alternatives tie with your pick exactly, each tied player counts as half a win (0.5) rather than a full win (1.0).</li>
+            <li><strong>Value Ratio</strong> — Your pick's <span class="dual-val" data-uo="Universal Optimal Pts" data-starter="Starter Pts" data-proj-uo="Projected Optimal Pts" data-proj-starter="Projected Starter Pts">Universal Optimal Pts</span> divided by the best available alternative's. Penalizes picks where the gap to the best available was large.</li>
           </ul>
           <p><code>Raw RADP = 100 × Percentile × Value Ratio</code></p>
         </div>
@@ -2924,31 +3216,9 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         </div>
         <div class="method-section">
           <h4>6. Biggest Miss</h4>
-          <p>The highest Universal Optimal Pts player who was still available when you picked (excluding players you later drafted yourself). The gap shown is <code>miss_optimal_pts − your_pick_optimal_pts</code>.</p>
+          <p>The highest <span class="dual-val" data-uo="Universal Optimal Pts" data-starter="Starter Pts" data-proj-uo="Projected Optimal Pts" data-proj-starter="Projected Starter Pts">Universal Optimal Pts</span> player who was still available when you picked (excluding players you later drafted yourself). The gap shown is <code>miss_pts − your_pick_pts</code>.</p>
         </div>
-        <div class="method-section" style="border-top: 1px solid #e0e0e0; padding-top: 14px;">
-          <h4>Worked Examples (2024 Rookie Draft)</h4>
-          <div class="method-example">
-            <p><strong>&#9733; Bucky Irving</strong> (RB, pick 4.09) — Grade 100</p>
-            <p>Optimal Pts = 573.7 (best in class). Percentile = 1.00, Value Ratio = 1.00.<br/>
-            RADP = 100 × 1.00 × 1.00 = <strong>100.0</strong>. Best pick available → Grade = 100.</p>
-          </div>
-          <div class="method-example">
-            <p><strong>Malik Nabers</strong> (WR, pick 1.03) — Grade 49.7</p>
-            <p>Optimal Pts = 379.5. Percentile = 0.986, Value Ratio = 0.504.<br/>
-            RADP = 100 × 0.986 × 0.504 = <strong>49.69</strong>. High percentile but the best available (Jayden Daniels, 614.3 pts) was much higher, dragging down the value ratio.</p>
-          </div>
-          <div class="method-example">
-            <p><strong>Ja'Lynn Polk</strong> (WR, pick 2.10) — Grade 1.0</p>
-            <p>Optimal Pts = 6.5. Percentile = 0.892 (beat 89% of alternatives), but Value Ratio = 6.5 / 573.7 = <strong>0.011</strong>. The best available player (Bucky Irving, 573.7 pts) was so dominant that Polk's 6.5 pts barely registers in comparison.<br/>
-            RADP = 100 × 0.892 × 0.011 = <strong>1.01</strong>. Near-zero value ratio tanks the score despite a high percentile.</p>
-          </div>
-          <div class="method-example">
-            <p><strong>Malachi Corley</strong> (WR, pick 3.06) — Grade 0</p>
-            <p>Optimal Pts = 0.0. Value Ratio = 0.00 (zero divided by any positive = 0).<br/>
-            RADP = 100 × 0.424 × 0.00 = <strong>0.0</strong>. Any player with 0.0 Optimal Pts gets RADP = 0 regardless of percentile.</p>
-          </div>
-        </div>
+        {worked_examples_html}
       </div>
     </div>
     </div>
@@ -3135,43 +3405,71 @@ function switchPage(page) {{
 
 // Scoring mode toggle: Universal Optimal vs Starter Pts
 var currentScoringMode = 'uo';
+var currentSourceMode = 'actual';
+
+function _dualKey() {{
+  if (currentSourceMode === 'actual') return currentScoringMode;  // 'uo' or 'starter'
+  return 'proj-' + currentScoringMode;  // 'proj-uo' or 'proj-starter'
+}}
+
 function setScoring(mode) {{
   currentScoringMode = mode;
+  _applyDualMode();
+}}
+
+function setSource(src) {{
+  currentSourceMode = src;
+  _applyDualMode();
+}}
+
+function _applyDualMode() {{
+  var key = _dualKey();
   // Toggle button active state
   var btns = document.querySelectorAll('.scoring-toggle span');
   btns.forEach(function(b) {{ b.classList.remove('active'); }});
   btns.forEach(function(b) {{
-    if ((mode === 'uo' && b.textContent.indexOf('Universal') >= 0) ||
-        (mode === 'starter' && b.textContent.indexOf('Starter') >= 0))
+    if ((currentScoringMode === 'uo' && b.textContent.indexOf('Universal') >= 0) ||
+        (currentScoringMode === 'starter' && b.textContent.indexOf('Starter') >= 0) ||
+        (currentSourceMode === 'actual' && b.textContent === 'Actual') ||
+        (currentSourceMode === 'proj' && b.textContent === 'Projected'))
       b.classList.add('active');
   }});
-  // Swap dual-val cell contents
+  // Swap dual-val cell contents — look for data-<key> attribute, fall back to data-uo
   document.querySelectorAll('.dual-val').forEach(function(el) {{
-    var uoVal = el.getAttribute('data-uo');
-    var stVal = el.getAttribute('data-starter');
-    if (uoVal !== null && stVal !== null) {{
-      var inner = el.querySelector('.radp-cell');
-      if (inner) {{
-        var newVal = mode === 'uo' ? uoVal : stVal;
-        inner.textContent = newVal;
-        inner.setAttribute('data-radp', newVal);
-        el.setAttribute('data-sort', mode === 'uo' ? (el.getAttribute('data-uo-sort') || uoVal) : (el.getAttribute('data-starter-sort') || stVal));
-      }} else {{
-        el.innerHTML = mode === 'uo' ? uoVal : stVal;
-        var uoSort = el.getAttribute('data-uo-sort');
-        var stSort = el.getAttribute('data-starter-sort');
-        if (uoSort !== null) el.setAttribute('data-sort', mode === 'uo' ? uoSort : stSort);
-      }}
+    var val = el.getAttribute('data-' + key);
+    var sortVal = el.getAttribute('data-' + key + '-sort');
+    if (val === null) {{
+      // Fallback: projected attrs may not exist on some elements; fall back to actual
+      var fb = currentScoringMode;
+      val = el.getAttribute('data-' + fb);
+      sortVal = el.getAttribute('data-' + fb + '-sort');
+    }}
+    if (val === null) return;
+    var inner = el.querySelector('.radp-cell');
+    if (inner) {{
+      inner.textContent = val;
+      inner.setAttribute('data-radp', val);
+      el.setAttribute('data-sort', sortVal || val);
+    }} else {{
+      el.innerHTML = val;
+      if (sortVal !== null) el.setAttribute('data-sort', sortVal);
     }}
   }});
   // Toggle dual tbody/div in stats panels (respects median/mean state)
   document.querySelectorAll('.dual-tbody').forEach(function(tb) {{
     var isUo = tb.classList.contains('dual-uo');
     var isSt = tb.classList.contains('dual-starter');
-    var rightMode = (mode === 'uo' && isUo) || (mode === 'starter' && isSt);
-    if (!rightMode) {{ tb.style.display = 'none'; return; }}
-    // For stats panels that have median/mean toggle, check active mode
+    var isPuo = tb.classList.contains('dual-proj-uo');
+    var isPst = tb.classList.contains('dual-proj-starter');
+    // For projected modes, check if projected variant exists in this panel; if not, fall back
     var panel = tb.closest('.stats-panel');
+    var hasProjUo = panel && panel.querySelector('.dual-proj-uo');
+    var hasProjSt = panel && panel.querySelector('.dual-proj-starter');
+    var effectiveKey = key;
+    if (key === 'proj-uo' && !hasProjUo) effectiveKey = 'uo';
+    if (key === 'proj-starter' && !hasProjSt) effectiveKey = 'starter';
+    var rightMode = (effectiveKey === 'uo' && isUo) || (effectiveKey === 'starter' && isSt) || (effectiveKey === 'proj-uo' && isPuo) || (effectiveKey === 'proj-starter' && isPst);
+    if (!rightMode) {{ tb.style.display = 'none'; return; }}
     if (panel) {{
       var activeBtn = panel.querySelector('.stats-mode.active');
       if (activeBtn) {{
@@ -3188,13 +3486,19 @@ function setScoring(mode) {{
   }});
   setTimeout(function() {{ window.dispatchEvent(new Event('resize')); }}, 50);
   // Toggle dual best/worst containers
-  document.querySelectorAll('.dual-bw.dual-uo').forEach(function(el) {{
-    el.style.display = mode === 'uo' ? 'flex' : 'none';
+  document.querySelectorAll('.dual-bw').forEach(function(el) {{
+    var isUo = el.classList.contains('dual-uo');
+    var isSt = el.classList.contains('dual-starter');
+    var isPuo = el.classList.contains('dual-proj-uo');
+    var isPst = el.classList.contains('dual-proj-starter');
+    var match = (key === 'uo' && isUo) || (key === 'starter' && isSt) || (key === 'proj-uo' && (isPuo || isUo)) || (key === 'proj-starter' && (isPst || isSt));
+    el.style.display = match ? 'flex' : 'none';
   }});
-  document.querySelectorAll('.dual-bw.dual-starter').forEach(function(el) {{
-    el.style.display = mode === 'starter' ? 'flex' : 'none';
+  // Toggle dual-block containers (worked examples, etc.)
+  document.querySelectorAll('.dual-block').forEach(function(el) {{
+    var isMatch = el.classList.contains('dual-block-' + key);
+    el.style.display = isMatch ? '' : 'none';
   }});
-  // Re-color RADP cells if the grade coloring function exists
   if (typeof colorRadpCells === 'function') colorRadpCells();
 }}
 
@@ -3308,7 +3612,7 @@ function toggleStatMode(el, tableId, mode) {{
   // Hide all 4 tbody, then show the one matching mode + scoring
   var all = document.querySelectorAll('.' + tableId + '-median, .' + tableId + '-mean');
   all.forEach(function(tb) {{ tb.style.display = 'none'; }});
-  var sc = currentScoringMode === 'starter' ? 'dual-starter' : 'dual-uo';
+  var sc = 'dual-' + _dualKey();
   var target = document.querySelector('.' + tableId + '-' + mode + '.' + sc);
   if (target) {{
     target.style.display = '';
@@ -3379,6 +3683,16 @@ function colorRadpCells() {{
   document.querySelectorAll('.draft-table').forEach(function(tbl) {{ colorGradeCells(tbl); }});
 }}
 colorRadpCells();
+
+// Loss contributor row toggle (expand to show weeks)
+document.querySelectorAll('.loss-toggle').forEach(function(row) {{
+  row.addEventListener('click', function() {{
+    var detail = this.nextElementSibling;
+    if (detail && detail.classList.contains('loss-detail-row')) {{
+      detail.style.display = detail.style.display === 'none' ? '' : 'none';
+    }}
+  }});
+}});
 
 // Color pct cells: green (100%) → red (0%)
 document.querySelectorAll('.pct-cell').forEach(function(el) {{
@@ -3656,16 +3970,18 @@ def main():
     efficiency_data = calculate_efficiency(ingestor, matchup_data)
     print("Calculating lineup mistakes...")
     mistakes_data = calculate_lineup_mistakes(ingestor, matchup_data)
+    print("Building projected weekly data...")
+    projected_weekly = build_projected_weekly(ingestor, matchup_data)
     print("Calculating draft efficiency...")
     nfl_state = ingestor.api.get_nfl_state()
     nfl_season = int(nfl_state.get("season", 2026))
-    draft_eff_data = calculate_draft_efficiency(ingestor, matchup_data, nfl_season=nfl_season)
+    draft_eff_data = calculate_draft_efficiency(ingestor, matchup_data, nfl_season=nfl_season, projected_weekly=projected_weekly)
     print("Calculating trade efficiency...")
-    trade_eff_data = calculate_trade_efficiency(engine, ingestor, matchup_data)
+    trade_eff_data = calculate_trade_efficiency(engine, ingestor, matchup_data, projected_weekly=projected_weekly)
     print("Calculating waiver efficiency...")
-    waiver_eff_data = calculate_waiver_efficiency(engine, ingestor, matchup_data)
+    waiver_eff_data = calculate_waiver_efficiency(engine, ingestor, matchup_data, projected_weekly=projected_weekly)
     print("Calculating luck metrics...")
-    luck_data = calculate_luck(ingestor, matchup_data)
+    luck_data = calculate_luck(ingestor, matchup_data, projected_weekly=projected_weekly)
 
     # Calculate league-wide averages
     bucket_keys = ["draft", "trade", "waiver"]

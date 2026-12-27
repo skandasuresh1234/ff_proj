@@ -584,12 +584,16 @@ def calculate_lineup_mistakes(
     """
     def _empty_bucket() -> dict:
         return {
-            "taken_out": defaultdict(lambda: {"count": 0, "cost": 0.0, "pos": "", "swung": 0}),
-            "put_in": defaultdict(lambda: {"count": 0, "gain": 0.0, "pos": "", "swung": 0}),
+            "taken_out": defaultdict(lambda: {"count": 0, "cost": 0.0, "pos": "", "swung": 0, "swung_weeks": []}),
+            "put_in": defaultdict(lambda: {"count": 0, "gain": 0.0, "pos": "", "swung": 0, "swung_weeks": []}),
         }
 
     all_time: dict[int, dict] = defaultdict(_empty_bucket)
     per_season: dict[int, dict[str, dict]] = defaultdict(dict)
+    total_weeks_per_rid: dict[int, int] = defaultdict(int)
+    perfect_weeks_per_rid: dict[int, int] = defaultdict(int)
+    season_total_weeks: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    season_perfect_weeks: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
 
     for season_data in ingestor.seasons:
         season = season_data.season
@@ -646,7 +650,11 @@ def calculate_lineup_mistakes(
                 removed = actual_set - opt_all_pids
                 added = opt_all_pids - actual_set
 
+                total_weeks_per_rid[rid] += 1
+                season_total_weeks[rid][season] += 1
                 if not removed and not added:
+                    perfect_weeks_per_rid[rid] += 1
+                    season_perfect_weeks[rid][season] += 1
                     continue
 
                 my_pts = float(m.get("points") or 0)
@@ -669,16 +677,22 @@ def calculate_lineup_mistakes(
                     # Did this single swap swing the matchup?
                     swung = 1 if (my_pts < opp_pts and my_pts + cost >= opp_pts) else 0
 
+                    week_label = f"{season} W{week_num}"
+
                     # Season bucket
                     sb = season_buckets[rid]
                     sb["taken_out"][rem_pid]["count"] += 1
                     sb["taken_out"][rem_pid]["cost"] += cost
                     sb["taken_out"][rem_pid]["pos"] = pos_out
                     sb["taken_out"][rem_pid]["swung"] += swung
+                    if swung:
+                        sb["taken_out"][rem_pid]["swung_weeks"].append(week_label)
                     sb["put_in"][add_pid]["count"] += 1
                     sb["put_in"][add_pid]["gain"] += cost
                     sb["put_in"][add_pid]["pos"] = pos_in
                     sb["put_in"][add_pid]["swung"] += swung
+                    if swung:
+                        sb["put_in"][add_pid]["swung_weeks"].append(week_label)
 
                     # All-time bucket
                     at = all_time[rid]
@@ -686,10 +700,14 @@ def calculate_lineup_mistakes(
                     at["taken_out"][rem_pid]["cost"] += cost
                     at["taken_out"][rem_pid]["pos"] = pos_out
                     at["taken_out"][rem_pid]["swung"] += swung
+                    if swung:
+                        at["taken_out"][rem_pid]["swung_weeks"].append(week_label)
                     at["put_in"][add_pid]["count"] += 1
                     at["put_in"][add_pid]["gain"] += cost
                     at["put_in"][add_pid]["pos"] = pos_in
                     at["put_in"][add_pid]["swung"] += swung
+                    if swung:
+                        at["put_in"][add_pid]["swung_weeks"].append(week_label)
 
         for rid, sb in season_buckets.items():
             per_season[rid][season] = {
@@ -698,12 +716,25 @@ def calculate_lineup_mistakes(
             }
 
     result: dict[int, dict] = {}
-    all_rids = set(all_time.keys()) | set(per_season.keys())
+    all_rids = set(all_time.keys()) | set(per_season.keys()) | set(total_weeks_per_rid.keys())
     for rid in all_rids:
         at = all_time.get(rid, _empty_bucket())
+        tw = total_weeks_per_rid.get(rid, 0)
+        pw = perfect_weeks_per_rid.get(rid, 0)
+        seasons_data = {}
+        for s_key, s_bucket in per_season.get(rid, {}).items():
+            stw = season_total_weeks[rid].get(s_key, 0)
+            spw = season_perfect_weeks[rid].get(s_key, 0)
+            seasons_data[s_key] = {
+                "taken_out": dict(s_bucket.get("taken_out", {})),
+                "put_in": dict(s_bucket.get("put_in", {})),
+                "total_weeks": stw,
+                "perfect_weeks": spw,
+            }
         result[rid] = {
-            "all_time": {"taken_out": dict(at["taken_out"]), "put_in": dict(at["put_in"])},
-            "seasons": dict(per_season.get(rid, {})),
+            "all_time": {"taken_out": dict(at["taken_out"]), "put_in": dict(at["put_in"]),
+                         "total_weeks": tw, "perfect_weeks": pw},
+            "seasons": seasons_data,
         }
     return result
 
@@ -1180,10 +1211,24 @@ def calculate_draft_efficiency(
                 p["radp_starter"] = None
                 p["draft_percentile_starter"] = None
                 p["radp_pos_starter"] = None
+                p["miss_gap_starter"] = 0.0
+                p["miss_gap_pos_starter"] = 0.0
                 continue
 
             best_alt = max(alternatives, key=lambda x: x[2])
             v_max = max(x_i, best_alt[2])
+
+            drafter_rid = p["drafter"]
+            miss_candidates = sorted(alternatives, key=lambda x: x[2], reverse=True)
+            best_miss = None
+            for mc in miss_candidates:
+                if mc[2] <= x_i:
+                    break
+                if pid_to_drafter.get(mc[0]) == drafter_rid:
+                    continue
+                best_miss = mc
+                break
+            p["miss_gap_starter"] = round(best_miss[2] - x_i, 1) if best_miss else 0.0
 
             alt_vals = [a[2] for a in alternatives]
             n_worse = sum(1 for v in alt_vals if x_i > v)
@@ -1199,6 +1244,7 @@ def calculate_draft_efficiency(
             n_pos = len(pos_alts)
             if n_pos == 0:
                 p["radp_pos_starter"] = None
+                p["miss_gap_pos_starter"] = 0.0
             else:
                 pos_vals = [a[2] for a in pos_alts]
                 pos_vmax = max(x_i, max(pos_vals))
@@ -1207,6 +1253,16 @@ def calculate_draft_efficiency(
                 pos_pct = (pos_nw + 0.5 * pos_nt) / n_pos
                 pos_vr = x_i / pos_vmax if pos_vmax > 0 else 0.0
                 p["radp_pos_starter"] = round(100 * pos_pct * pos_vr, 2)
+                pos_miss_candidates = sorted(pos_alts, key=lambda x: x[2], reverse=True)
+                best_pos_miss = None
+                for mc in pos_miss_candidates:
+                    if mc[2] <= x_i:
+                        break
+                    if pid_to_drafter.get(mc[0]) == drafter_rid:
+                        continue
+                    best_pos_miss = mc
+                    break
+                p["miss_gap_pos_starter"] = round(best_pos_miss[2] - x_i, 1) if best_pos_miss else 0.0
 
         # Normalize starter grades
         raw_scores_s = [p["radp_starter"] for p in players if p.get("radp_starter") is not None]
@@ -1298,10 +1354,24 @@ def calculate_draft_efficiency(
                 p["radp_proj"] = None
                 p["draft_percentile_proj"] = None
                 p["radp_pos_proj"] = None
+                p["miss_gap_proj"] = 0.0
+                p["miss_gap_pos_proj"] = 0.0
                 continue
 
             best_alt = max(alternatives, key=lambda x: x[2])
             v_max = max(x_i, best_alt[2])
+
+            drafter_rid = p["drafter"]
+            miss_candidates = sorted(alternatives, key=lambda x: x[2], reverse=True)
+            best_miss = None
+            for mc in miss_candidates:
+                if mc[2] <= x_i:
+                    break
+                if pid_to_drafter.get(mc[0]) == drafter_rid:
+                    continue
+                best_miss = mc
+                break
+            p["miss_gap_proj"] = round(best_miss[2] - x_i, 1) if best_miss else 0.0
 
             alt_vals = [a[2] for a in alternatives]
             n_worse = sum(1 for v in alt_vals if x_i > v)
@@ -1317,6 +1387,7 @@ def calculate_draft_efficiency(
             n_pos = len(pos_alts)
             if n_pos == 0:
                 p["radp_pos_proj"] = None
+                p["miss_gap_pos_proj"] = 0.0
             else:
                 pos_vals = [a[2] for a in pos_alts]
                 pos_vmax = max(x_i, max(pos_vals))
@@ -1325,6 +1396,16 @@ def calculate_draft_efficiency(
                 pos_pct = (pos_nw + 0.5 * pos_nt) / n_pos
                 pos_vr = x_i / pos_vmax if pos_vmax > 0 else 0.0
                 p["radp_pos_proj"] = round(100 * pos_pct * pos_vr, 2)
+                pos_miss_candidates = sorted(pos_alts, key=lambda x: x[2], reverse=True)
+                best_pos_miss = None
+                for mc in pos_miss_candidates:
+                    if mc[2] <= x_i:
+                        break
+                    if pid_to_drafter.get(mc[0]) == drafter_rid:
+                        continue
+                    best_pos_miss = mc
+                    break
+                p["miss_gap_pos_proj"] = round(best_pos_miss[2] - x_i, 1) if best_pos_miss else 0.0
 
         # Normalize projected grades
         raw_scores_p = [p["radp_proj"] for p in players if p.get("radp_proj") is not None]
@@ -1653,6 +1734,8 @@ def calculate_trade_efficiency(
             asset_details: list[dict] = []
             total_value = 0.0
             total_value_starter = 0.0
+            total_value_proj = 0.0
+            total_value_proj_starter = 0.0
 
             for asset in rid_received:
                 pid = asset.get("player_id") or asset.get("resolved_pid")
@@ -1663,6 +1746,8 @@ def calculate_trade_efficiency(
                         "type": asset.get("type", "pick"),
                         "universal_opt_pts": 0.0,
                         "starter_pts": 0.0,
+                        "proj_opt_pts": 0.0,
+                        "proj_starter_pts": 0.0,
                         "weeks_counted": 0,
                         "pending": True,
                     })
@@ -1671,20 +1756,28 @@ def calculate_trade_efficiency(
                 # All-time value from trade week onward
                 player_value = 0.0
                 player_starter = 0.0
+                player_proj = 0.0
+                player_proj_starter = 0.0
                 weeks_counted = 0
                 starter_weeks = 0
                 for w_i in range(trade_wi, total_weeks):
                     opt_val = universal_opt.get(pid, {}).get(w_i, 0.0)
                     sta_val = player_starter_weekly.get(pid, {}).get(w_i, 0.0)
+                    popt_val = projected_opt.get(pid, {}).get(w_i, 0.0)
+                    psta_val = player_proj_starter_weekly.get(pid, {}).get(w_i, 0.0)
                     if opt_val > 0:
                         player_value += opt_val
                         weeks_counted += 1
                     if sta_val > 0:
                         starter_weeks += 1
                     player_starter += sta_val
+                    player_proj += popt_val
+                    player_proj_starter += psta_val
 
                 total_value += player_value
                 total_value_starter += player_starter
+                total_value_proj += player_proj
+                total_value_proj_starter += player_proj_starter
                 asset_details.append({
                     "player_name": asset.get("player_name", "?"),
                     "player_id": pid,
@@ -1692,6 +1785,8 @@ def calculate_trade_efficiency(
                     "type": asset.get("type", "player"),
                     "universal_opt_pts": round(player_value, 1),
                     "starter_pts": round(player_starter, 1),
+                    "proj_opt_pts": round(player_proj, 1),
+                    "proj_starter_pts": round(player_proj_starter, 1),
                     "weeks_counted": weeks_counted,
                     "starter_weeks": starter_weeks,
                     "pending": False,
@@ -1700,6 +1795,8 @@ def calculate_trade_efficiency(
             # Also compute pts for what this side gave away
             gave_details: list[dict] = []
             gave_total_starter = 0.0
+            gave_total_proj = 0.0
+            gave_total_proj_starter = 0.0
             for asset in rid_gave:
                 pid = asset.get("player_id") or asset.get("resolved_pid")
                 if not pid:
@@ -1709,24 +1806,34 @@ def calculate_trade_efficiency(
                         "type": asset.get("type", "pick"),
                         "universal_opt_pts": 0.0,
                         "starter_pts": 0.0,
+                        "proj_opt_pts": 0.0,
+                        "proj_starter_pts": 0.0,
                         "weeks_counted": 0,
                         "pending": asset.get("type") == "pick" and not pid,
                     })
                     continue
                 gave_value = 0.0
                 gave_starter = 0.0
+                gave_proj = 0.0
+                gave_proj_starter = 0.0
                 gave_weeks = 0
                 gave_starter_weeks = 0
                 for w_i in range(trade_wi, total_weeks):
                     opt_val = universal_opt.get(pid, {}).get(w_i, 0.0)
                     sta_val = player_starter_weekly.get(pid, {}).get(w_i, 0.0)
+                    popt_val = projected_opt.get(pid, {}).get(w_i, 0.0)
+                    psta_val = player_proj_starter_weekly.get(pid, {}).get(w_i, 0.0)
                     if opt_val > 0:
                         gave_value += opt_val
                         gave_weeks += 1
                     if sta_val > 0:
                         gave_starter_weeks += 1
                     gave_starter += sta_val
+                    gave_proj += popt_val
+                    gave_proj_starter += psta_val
                 gave_total_starter += gave_starter
+                gave_total_proj += gave_proj
+                gave_total_proj_starter += gave_proj_starter
                 gave_details.append({
                     "player_name": asset.get("player_name", "?"),
                     "player_id": pid,
@@ -1734,6 +1841,8 @@ def calculate_trade_efficiency(
                     "type": asset.get("type", "player"),
                     "universal_opt_pts": round(gave_value, 1),
                     "starter_pts": round(gave_starter, 1),
+                    "proj_opt_pts": round(gave_proj, 1),
+                    "proj_starter_pts": round(gave_proj_starter, 1),
                     "weeks_counted": gave_weeks,
                     "starter_weeks": gave_starter_weeks,
                     "pending": False,
@@ -1741,12 +1850,18 @@ def calculate_trade_efficiency(
 
             gave_total = round(sum(a.get("universal_opt_pts", 0) for a in gave_details), 1)
             gave_total_starter = round(gave_total_starter, 1)
+            gave_total_proj = round(gave_total_proj, 1)
+            gave_total_proj_starter = round(gave_total_proj_starter, 1)
             weeks_since_trade = max(total_weeks - trade_wi, 1)
 
             net_val = round(total_value - gave_total, 1)
             net_per_week = round(net_val / weeks_since_trade, 2)
             net_val_starter = round(total_value_starter - gave_total_starter, 1)
             net_per_week_starter = round(net_val_starter / weeks_since_trade, 2)
+            net_val_proj = round(total_value_proj - gave_total_proj, 1)
+            net_per_week_proj = round(net_val_proj / weeks_since_trade, 2)
+            net_val_proj_starter = round(total_value_proj_starter - gave_total_proj_starter, 1)
+            net_per_week_proj_starter = round(net_val_proj_starter / weeks_since_trade, 2)
 
             has_pending = any(a.get("pending") for a in asset_details) or any(a.get("pending") for a in gave_details)
 
@@ -1767,6 +1882,14 @@ def calculate_trade_efficiency(
                 "gave_total_starter": gave_total_starter,
                 "net_value_starter": net_val_starter,
                 "net_per_week_starter": net_per_week_starter,
+                "total_value_proj": round(total_value_proj, 1),
+                "gave_total_proj": gave_total_proj,
+                "net_value_proj": net_val_proj,
+                "net_per_week_proj": net_per_week_proj,
+                "total_value_proj_starter": round(total_value_proj_starter, 1),
+                "gave_total_proj_starter": gave_total_proj_starter,
+                "net_value_proj_starter": net_val_proj_starter,
+                "net_per_week_proj_starter": net_per_week_proj_starter,
                 "has_pending": has_pending,
                 "faab_received": faab_received,
                 "faab_sent": faab_sent,
@@ -1816,6 +1939,8 @@ def calculate_trade_efficiency(
 
     _assign_grades(results, "net_value", "grade")
     _assign_grades(results, "net_value_starter", "grade_starter")
+    _assign_grades(results, "net_value_proj", "grade_proj")
+    _assign_grades(results, "net_value_proj_starter", "grade_proj_starter")
 
     return results
 
@@ -1826,6 +1951,7 @@ def calculate_waiver_efficiency(
     engine,  # TradeTreeEngine
     ingestor: LeagueHistoryIngestor,
     matchup_data: dict[str, dict[int, list[dict]]],
+    projected_weekly: dict[tuple[str, int], dict[str, float]] | None = None,
 ) -> list[dict]:
     """Calculate waiver/FA pickup efficiency for every add transaction.
 
@@ -1839,8 +1965,11 @@ def calculate_waiver_efficiency(
 
     # 1. Build weekly index (same as trade efficiency)
     week_meta: list[tuple[str, int]] = []
+    weekly_team_data: list[tuple[list[dict], list[str]]] = []
     player_weekly_pts: dict[str, dict[int, float]] = defaultdict(dict)
     player_starter_weekly: dict[str, dict[int, float]] = defaultdict(dict)
+    player_proj_weekly: dict[str, dict[int, float]] = defaultdict(dict)
+    player_proj_starter_weekly: dict[str, dict[int, float]] = defaultdict(dict)
     wi = 0
 
     for sd in ingestor.seasons:
@@ -1851,6 +1980,7 @@ def calculate_waiver_efficiency(
 
         for wk_num in sorted(weeks.keys()):
             week_meta.append((season, wk_num))
+            week_proj = projected_weekly.get((season, wk_num), {}) if projected_weekly else {}
             matchups = weeks[wk_num]
             teams_info = []
             for m in matchups:
@@ -1860,9 +1990,18 @@ def calculate_waiver_efficiency(
                 starters_set = set(starters)
                 all_players = list(pp.keys())
                 player_positions = {pid: ingestor.player_position(pid) for pid in all_players}
+
+                opt_assign, _ = _solve_optimal_lineup_detailed(slots, pp, player_positions)
+                opt_pids = set(opt_assign.values())
+
+                roster_proj = {pid: week_proj.get(pid, 0.0) for pid in all_players}
+                proj_opt_assign, _ = _solve_optimal_lineup_detailed(slots, roster_proj, player_positions)
+                proj_opt_pids = set(proj_opt_assign.values())
+
                 teams_info.append({
                     "rid": rid, "pp": pp, "player_positions": player_positions,
-                    "all_players": set(all_players),
+                    "all_players": set(all_players), "opt_pids": opt_pids,
+                    "proj_opt_pids": proj_opt_pids, "roster_proj": roster_proj,
                 })
 
                 for pid in all_players:
@@ -1871,7 +2010,13 @@ def calculate_waiver_efficiency(
                         player_weekly_pts[pid][wi] = pts
                         if pid in starters_set:
                             player_starter_weekly[pid][wi] = pts
+                    proj_val = week_proj.get(pid, 0.0)
+                    if proj_val > 0:
+                        player_proj_weekly[pid][wi] = proj_val
+                        if pid in starters_set:
+                            player_proj_starter_weekly[pid][wi] = proj_val
 
+            weekly_team_data.append((teams_info, slots))
             wi += 1
 
     total_weeks = wi
@@ -1907,36 +2052,55 @@ def calculate_waiver_efficiency(
                 "waiver_bid": waiver_bid,
             })
 
-    # 3. Compute universal optimal per player per week
-    num_teams = len(ingestor.franchises) or 10
+    # 3. Compute universal optimal per player per week (augmented, matching trade UO)
     universal_opt: dict[str, dict[int, float]] = defaultdict(dict)
+    projected_opt: dict[str, dict[int, float]] = defaultdict(dict)
 
     for pid in waiver_pids:
         pos = ingestor.player_position(pid)
         for w_i in range(total_weeks):
+            teams_info, slots = weekly_team_data[w_i]
+            num_teams = len(teams_info)
+
+            # Actual UO
             pts = player_weekly_pts.get(pid, {}).get(w_i, 0.0)
-            if pts <= 0:
-                continue
-            total_credit = 0.0
-            for sd in ingestor.seasons:
-                season = sd.season
-                league_info = sd.league_info
-                slots = _get_roster_positions(league_info)
-                weeks = matchup_data.get(season, {})
-                for wk_num in sorted(weeks.keys()):
-                    if week_meta[w_i] != (season, wk_num):
-                        continue
-                    matchups = weeks[wk_num]
-                    for m in matchups:
-                        pp = m.get("players_points") or {}
-                        player_positions = {p: ingestor.player_position(p) for p in pp}
-                        opt_assign, _ = _solve_optimal_lineup_detailed(slots, pp, player_positions)
-                        if pid in set(opt_assign.values()):
+            if pts > 0:
+                total_credit = 0.0
+                for t_info in teams_info:
+                    if pid in t_info["all_players"]:
+                        if pid in t_info["opt_pids"]:
                             total_credit += pts
-                    break
-            avg_credit = total_credit / num_teams if num_teams > 0 else 0.0
-            if avg_credit > 0:
-                universal_opt[pid][w_i] = avg_credit
+                    else:
+                        aug_pp = dict(t_info["pp"])
+                        aug_pp[pid] = pts
+                        aug_pos = dict(t_info["player_positions"])
+                        aug_pos[pid] = pos
+                        new_opt, _ = _solve_optimal_lineup_detailed(slots, aug_pp, aug_pos)
+                        if pid in set(new_opt.values()):
+                            total_credit += pts
+                avg_credit = total_credit / num_teams if num_teams > 0 else 0.0
+                if avg_credit > 0:
+                    universal_opt[pid][w_i] = avg_credit
+
+            # Projected UO
+            proj_val = player_proj_weekly.get(pid, {}).get(w_i, 0.0)
+            if proj_val > 0:
+                proj_credit = 0.0
+                for t_info in teams_info:
+                    if pid in t_info["all_players"]:
+                        if pid in t_info.get("proj_opt_pids", set()):
+                            proj_credit += proj_val
+                    else:
+                        aug_proj = dict(t_info.get("roster_proj", {}))
+                        aug_proj[pid] = proj_val
+                        aug_pos = dict(t_info["player_positions"])
+                        aug_pos[pid] = pos
+                        new_proj_opt, _ = _solve_optimal_lineup_detailed(slots, aug_proj, aug_pos)
+                        if pid in set(new_proj_opt.values()):
+                            proj_credit += proj_val
+                avg_proj_credit = proj_credit / num_teams if num_teams > 0 else 0.0
+                if avg_proj_credit > 0:
+                    projected_opt[pid][w_i] = avg_proj_credit
 
     # 4. Season+week to week index
     season_week_to_wi: dict[tuple[str, int], int] = {}
@@ -1964,24 +2128,34 @@ def calculate_waiver_efficiency(
         # Added player(s)
         add_value = 0.0
         add_starter = 0.0
+        add_proj = 0.0
+        add_proj_starter = 0.0
         add_weeks = 0
         add_details = []
         for pid, pname in wtx["adds"]:
             pv = 0.0
             ps = 0.0
+            pp_uo = 0.0
+            pp_sta = 0.0
             pw = 0
             sw = 0
             for w_i in range(pickup_wi, total_weeks):
                 opt_val = universal_opt.get(pid, {}).get(w_i, 0.0)
                 sta_val = player_starter_weekly.get(pid, {}).get(w_i, 0.0)
+                popt_val = projected_opt.get(pid, {}).get(w_i, 0.0)
+                psta_val = player_proj_starter_weekly.get(pid, {}).get(w_i, 0.0)
                 if opt_val > 0:
                     pv += opt_val
                     pw += 1
                 if sta_val > 0:
                     sw += 1
                 ps += sta_val
+                pp_uo += popt_val
+                pp_sta += psta_val
             add_value += pv
             add_starter += ps
+            add_proj += pp_uo
+            add_proj_starter += pp_sta
             add_weeks += pw
             add_details.append({
                 "player_id": pid,
@@ -1989,6 +2163,8 @@ def calculate_waiver_efficiency(
                 "position": ingestor.player_position(pid),
                 "universal_opt_pts": round(pv, 1),
                 "starter_pts": round(ps, 1),
+                "proj_opt_pts": round(pp_uo, 1),
+                "proj_starter_pts": round(pp_sta, 1),
                 "weeks_counted": pw,
                 "starter_weeks": sw,
             })
@@ -1996,24 +2172,34 @@ def calculate_waiver_efficiency(
         # Dropped player(s)
         drop_value = 0.0
         drop_starter = 0.0
+        drop_proj = 0.0
+        drop_proj_starter = 0.0
         drop_weeks = 0
         drop_details = []
         for pid, pname in wtx["drops"]:
             pv = 0.0
             ps = 0.0
+            pp_uo = 0.0
+            pp_sta = 0.0
             pw = 0
             sw = 0
             for w_i in range(pickup_wi, total_weeks):
                 opt_val = universal_opt.get(pid, {}).get(w_i, 0.0)
                 sta_val = player_starter_weekly.get(pid, {}).get(w_i, 0.0)
+                popt_val = projected_opt.get(pid, {}).get(w_i, 0.0)
+                psta_val = player_proj_starter_weekly.get(pid, {}).get(w_i, 0.0)
                 if opt_val > 0:
                     pv += opt_val
                     pw += 1
                 if sta_val > 0:
                     sw += 1
                 ps += sta_val
+                pp_uo += popt_val
+                pp_sta += psta_val
             drop_value += pv
             drop_starter += ps
+            drop_proj += pp_uo
+            drop_proj_starter += pp_sta
             drop_weeks += pw
             drop_details.append({
                 "player_id": pid,
@@ -2021,6 +2207,8 @@ def calculate_waiver_efficiency(
                 "position": ingestor.player_position(pid),
                 "universal_opt_pts": round(pv, 1),
                 "starter_pts": round(ps, 1),
+                "proj_opt_pts": round(pp_uo, 1),
+                "proj_starter_pts": round(pp_sta, 1),
                 "weeks_counted": pw,
                 "starter_weeks": sw,
             })
@@ -2029,6 +2217,10 @@ def calculate_waiver_efficiency(
         net_per_week = round(net_value / weeks_since, 2)
         net_starter = round(add_starter - drop_starter, 1)
         net_per_week_starter = round(net_starter / weeks_since, 2)
+        net_proj = round(add_proj - drop_proj, 1)
+        net_per_week_proj = round(net_proj / weeks_since, 2)
+        net_proj_starter = round(add_proj_starter - drop_proj_starter, 1)
+        net_per_week_proj_starter = round(net_proj_starter / weeks_since, 2)
 
         results.append({
             "transaction_id": wtx["transaction_id"],
@@ -2043,15 +2235,23 @@ def calculate_waiver_efficiency(
             "dropped": drop_details,
             "add_value": round(add_value, 1),
             "add_starter": round(add_starter, 1),
+            "add_proj": round(add_proj, 1),
+            "add_proj_starter": round(add_proj_starter, 1),
             "add_weeks": add_weeks,
             "add_starter_weeks": sum(a.get("starter_weeks", 0) for a in add_details),
             "drop_value": round(drop_value, 1),
             "drop_starter": round(drop_starter, 1),
+            "drop_proj": round(drop_proj, 1),
+            "drop_proj_starter": round(drop_proj_starter, 1),
             "drop_weeks": drop_weeks,
             "net_value": net_value,
             "net_per_week": net_per_week,
             "net_value_starter": net_starter,
             "net_per_week_starter": net_per_week_starter,
+            "net_value_proj": net_proj,
+            "net_per_week_proj": net_per_week_proj,
+            "net_value_proj_starter": net_proj_starter,
+            "net_per_week_proj_starter": net_per_week_proj_starter,
             "weeks_since": weeks_since,
         })
 
@@ -2085,6 +2285,8 @@ def calculate_waiver_efficiency(
 
     _assign_waiver_grades(results, "net_value", "grade")
     _assign_waiver_grades(results, "net_value_starter", "grade_starter")
+    _assign_waiver_grades(results, "net_value_proj", "grade_proj")
+    _assign_waiver_grades(results, "net_value_proj_starter", "grade_proj_starter")
 
     return results
 
@@ -2189,8 +2391,8 @@ def calculate_luck(
 
     # Per-manager lineup decisions: {rid: {pulled_out: {pid: [total, wrong]}, put_in: {pid: [total, wrong]}}}
     lineup_decisions_all: dict[int, dict] = defaultdict(lambda: {
-        "pulled_out": defaultdict(lambda: [0, 0]),
-        "put_in": defaultdict(lambda: [0, 0]),
+        "pulled_out": defaultdict(lambda: [0, 0, []]),
+        "put_in": defaultdict(lambda: [0, 0, []]),
         "total_mistakes": 0, "per_season": {}
     })
 
@@ -2213,8 +2415,8 @@ def calculate_luck(
             lambda: {"actual_pts": 0.0, "projected_pts": 0.0, "weeks": 0, "name": "", "position": ""}
         ))
         season_lineup_decisions: dict[int, dict] = defaultdict(lambda: {
-            "pulled_out": defaultdict(lambda: [0, 0]),
-            "put_in": defaultdict(lambda: [0, 0]),
+            "pulled_out": defaultdict(lambda: [0, 0, []]),
+            "put_in": defaultdict(lambda: [0, 0, []]),
             "total_mistakes": 0
         })
 
@@ -2302,6 +2504,20 @@ def calculate_luck(
                     # Was deviation wrong? proj-optimal actual > actual lineup
                     was_wrong = diff > 0.1  # diff = proj_opt_actual - actual
 
+                    # Determine if deviation swung the game
+                    opp_rid = None
+                    for mg_mid, mg_rids in matchup_groups.items():
+                        if rid in mg_rids and len(mg_rids) == 2:
+                            opp_rid = [r for r in mg_rids if r != rid][0]
+                            break
+                    swung = False
+                    if opp_rid and opp_rid in team_data:
+                        opp_actual = team_data[opp_rid]["actual_total"]
+                        actual_won = td["actual_total"] > opp_actual
+                        proj_opt_won = td["proj_opt_actual_pts"] > opp_actual
+                        swung = actual_won != proj_opt_won
+
+                    week_label = f"{season} W{week_num}"
                     pulled = actual_set - proj_opt_set
                     added = proj_opt_set - actual_set
                     for pid in pulled:
@@ -2310,12 +2526,18 @@ def calculate_luck(
                         if was_wrong:
                             season_lineup_decisions[rid]["pulled_out"][pid][1] += 1
                             lineup_decisions_all[rid]["pulled_out"][pid][1] += 1
+                        if swung:
+                            season_lineup_decisions[rid]["pulled_out"][pid][2].append(week_label)
+                            lineup_decisions_all[rid]["pulled_out"][pid][2].append(week_label)
                     for pid in added:
                         season_lineup_decisions[rid]["put_in"][pid][0] += 1
                         lineup_decisions_all[rid]["put_in"][pid][0] += 1
                         if was_wrong:
                             season_lineup_decisions[rid]["put_in"][pid][1] += 1
                             lineup_decisions_all[rid]["put_in"][pid][1] += 1
+                        if swung:
+                            season_lineup_decisions[rid]["put_in"][pid][2].append(week_label)
+                            lineup_decisions_all[rid]["put_in"][pid][2].append(week_label)
 
                 # Per-player actual vs projected
                 for pid in td["all_players"]:
@@ -2385,9 +2607,9 @@ def calculate_luck(
                     all_upsets.append({
                         "season": season, "week": week_num,
                         "winner": actual_winner, "loser": r2 if actual_winner == r1 else r1,
-                        "actual_margin": round(margin, 1),
-                        "proj_margin": round(proj_margin, 1),
-                        "proj_diff": round(margin + proj_margin, 1),
+                        "actual_margin": round(margin, 2),
+                        "proj_margin": round(proj_margin, 2),
+                        "proj_diff": round(margin + proj_margin, 2),
                     })
 
         # Store per-season lineup decisions
@@ -2465,8 +2687,8 @@ def calculate_luck(
         put_in_sorted = sorted(ld.get("put_in", {}).items(), key=lambda x: x[1][0], reverse=True)
         r["lineup_decisions"] = {
             "total_mistakes": ld.get("total_mistakes", 0),
-            "most_pulled": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in pulled_sorted[:10]],
-            "most_put_in": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in put_in_sorted[:10]],
+            "most_pulled": [(ingestor.player_name(pid), tw[0], tw[1], tw[2] if len(tw) > 2 else []) for pid, tw in pulled_sorted[:10]],
+            "most_put_in": [(ingestor.player_name(pid), tw[0], tw[1], tw[2] if len(tw) > 2 else []) for pid, tw in put_in_sorted[:10]],
             "per_season": {},
         }
         for s, sld in ld.get("per_season", {}).items():
@@ -2474,8 +2696,8 @@ def calculate_luck(
             si = sorted(sld.get("put_in", {}).items(), key=lambda x: x[1][0], reverse=True)
             r["lineup_decisions"]["per_season"][s] = {
                 "total_mistakes": sld.get("total_mistakes", 0),
-                "most_pulled": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in sp[:10]],
-                "most_put_in": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in si[:10]],
+                "most_pulled": [(ingestor.player_name(pid), tw[0], tw[1], tw[2] if len(tw) > 2 else []) for pid, tw in sp[:10]],
+                "most_put_in": [(ingestor.player_name(pid), tw[0], tw[1], tw[2] if len(tw) > 2 else []) for pid, tw in si[:10]],
             }
 
         # Biggest upsets involving this manager
