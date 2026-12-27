@@ -120,6 +120,20 @@
                background: #333; color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 11px;
                white-space: normal; width: 220px; z-index: 100; pointer-events: none; font-weight: 400; }
   .info-icon:hover .info-tip { visibility: visible; }
+  .luck-summary-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+  .luck-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+               padding: 16px; text-align: center; }
+  .luck-card-title { font-size: 12px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+  .luck-card-value { font-size: 28px; font-weight: 800; margin: 6px 0; }
+  .luck-card-sub { font-size: 11px; color: #999; }
+  .luck-lineup-grid { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0; }
+  .luck-lineup-panel { flex: 1; min-width: 300px; }
+  .luck-player-grid { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0; }
+  .luck-player-panel { flex: 1; min-width: 400px; overflow-x: auto; }
+  .luck-empty { color: #999; font-style: italic; padding: 12px; }
+  .stat-chart-box { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+                     padding: 16px; margin-bottom: 12px; }
+  .stat-chart-box h4 { margin: 0 0 8px; font-size: 13px; color: #1a1a2e; }
   .page-section { display: none; }
   .page-section.active { display: block; }
   .eff-container { max-width: 900px; margin: 20px auto; padding: 0 20px; }
@@ -310,6 +324,7 @@
   <span class="page-tab" onclick="switchPage('draft-efficiency')">Draft Efficiency</span>
   <span class="page-tab" onclick="switchPage('trade-efficiency')">Trade Efficiency</span>
   <span class="page-tab" onclick="switchPage('waiver-efficiency')">Waiver Efficiency</span>
+  <span class="page-tab" onclick="switchPage('luck')">Luck</span>
 </div>
 <div id="page-roster-history" class="page-section active">
 <div class="page-title">Roster History</div>
@@ -69818,7 +69833,7 @@
               <div class="mistakes-cols">
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Benched</h4>
-                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Jalen Hurts</span><span class="mistake-stat">3 wks · +45.9 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Brock Purdy</span><span class="mistake-stat">6 wks · +43.6 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">D'Andre Swift</span><span class="mistake-stat">9 wks · +94.5 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Najee Harris</span><span class="mistake-stat">6 wks · +67.2 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">George Pickens</span><span class="mistake-stat">7 wks · +78.1 pts left on table · <span class="diff-negative">1 game lost</span></span></div><div class="mistake-player"><span class="mistake-name">Stefon Diggs</span><span class="mistake-stat">7 wks · +77.5 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">2 wks · +31.2 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Gerald Everett</span><span class="mistake-stat">1 wks · +23.9 pts left on table</span></div></div>
+                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Jalen Hurts</span><span class="mistake-stat">3 wks · +45.9 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Brock Purdy</span><span class="mistake-stat">6 wks · +43.6 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">D'Andre Swift</span><span class="mistake-stat">9 wks · +85.8 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Najee Harris</span><span class="mistake-stat">6 wks · +67.2 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">George Pickens</span><span class="mistake-stat">7 wks · +78.1 pts left on table · <span class="diff-negative">1 game lost</span></span></div><div class="mistake-player"><span class="mistake-name">Stefon Diggs</span><span class="mistake-stat">7 wks · +77.8 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">2 wks · +31.2 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Gerald Everett</span><span class="mistake-stat">1 wks · +23.9 pts left on table</span></div></div>
                 </div>
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Started</h4>
@@ -69853,7 +69868,7 @@
               <div class="mistakes-cols">
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Benched</h4>
-                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Brock Purdy</span><span class="mistake-stat">4 wks · +42.9 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Derek Carr</span><span class="mistake-stat">1 wks · +25.3 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Christian McCaffrey</span><span class="mistake-stat">2 wks · +31.6 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Brian Robinson Jr.</span><span class="mistake-stat">5 wks · +25.7 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Jordan Addison</span><span class="mistake-stat">6 wks · +57.8 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Tyreek Hill</span><span class="mistake-stat">4 wks · +44.9 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">Hunter Henry</span><span class="mistake-stat">3 wks · +22.7 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">3 wks · +20.8 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div>
+                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Brock Purdy</span><span class="mistake-stat">4 wks · +39.1 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Derek Carr</span><span class="mistake-stat">1 wks · +25.3 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Christian McCaffrey</span><span class="mistake-stat">2 wks · +31.6 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Brian Robinson Jr.</span><span class="mistake-stat">5 wks · +25.7 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Jordan Addison</span><span class="mistake-stat">6 wks · +57.8 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Tyreek Hill</span><span class="mistake-stat">4 wks · +44.9 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">Hunter Henry</span><span class="mistake-stat">3 wks · +21.6 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">3 wks · +20.8 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div>
                 </div>
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Started</h4>
@@ -69888,7 +69903,7 @@
               <div class="mistakes-cols">
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Benched</h4>
-                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Aaron Rodgers</span><span class="mistake-stat">3 wks · +38.4 pts left on table · <span class="diff-negative">1 game lost</span></span></div><div class="mistake-player"><span class="mistake-name">Joe Flacco</span><span class="mistake-stat">1 wks · +5.8 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">David Montgomery</span><span class="mistake-stat">6 wks · +57.2 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">D'Andre Swift</span><span class="mistake-stat">1 wks · +9.8 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Tee Higgins</span><span class="mistake-stat">2 wks · +72.7 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Jordan Addison</span><span class="mistake-stat">5 wks · +72.0 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">6 wks · +47.8 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Hunter Henry</span><span class="mistake-stat">5 wks · +34.3 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div>
+                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Aaron Rodgers</span><span class="mistake-stat">3 wks · +38.4 pts left on table · <span class="diff-negative">1 game lost</span></span></div><div class="mistake-player"><span class="mistake-name">Jalen Hurts</span><span class="mistake-stat">1 wks · +7.0 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">David Montgomery</span><span class="mistake-stat">6 wks · +57.2 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">D'Andre Swift</span><span class="mistake-stat">1 wks · +9.8 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Tee Higgins</span><span class="mistake-stat">2 wks · +72.7 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Jordan Addison</span><span class="mistake-stat">5 wks · +72.0 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">6 wks · +52.5 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Hunter Henry</span><span class="mistake-stat">5 wks · +34.3 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div>
                 </div>
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Started</h4>
@@ -69959,7 +69974,7 @@
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Benched</h4>
                   <div class="mistakes-desc">Top 2 per position</div>
-                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Brock Purdy</span><span class="mistake-stat">10 wks · +86.4 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Jalen Hurts</span><span class="mistake-stat">8 wks · +65.1 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">D'Andre Swift</span><span class="mistake-stat">14 wks · +135.4 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">David Montgomery</span><span class="mistake-stat">12 wks · +124.9 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Jordan Addison</span><span class="mistake-stat">14 wks · +162.9 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">George Pickens</span><span class="mistake-stat">13 wks · +127.5 pts left on table · <span class="diff-negative">2 games lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">12 wks · +107.4 pts left on table · <span class="diff-negative">1 game lost</span></span></div><div class="mistake-player"><span class="mistake-name">Hunter Henry</span><span class="mistake-stat">11 wks · +74.8 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div>
+                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Brock Purdy</span><span class="mistake-stat">10 wks · +82.7 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Jalen Hurts</span><span class="mistake-stat">8 wks · +72.3 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">D'Andre Swift</span><span class="mistake-stat">14 wks · +126.7 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">David Montgomery</span><span class="mistake-stat">12 wks · +124.9 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Jordan Addison</span><span class="mistake-stat">14 wks · +162.9 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">George Pickens</span><span class="mistake-stat">13 wks · +127.5 pts left on table · <span class="diff-negative">2 games lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">T.J. Hockenson</span><span class="mistake-stat">12 wks · +112.1 pts left on table · <span class="diff-negative">1 game lost</span></span></div><div class="mistake-player"><span class="mistake-name">Hunter Henry</span><span class="mistake-stat">11 wks · +73.7 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div>
                 </div>
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Started</h4>
@@ -69978,11 +69993,11 @@
 <div class="loss-contrib-desc">Players you started over the optimal choice, costing you wins</div>
 <table class="draft-table"><thead><tr><th>Player</th><th>Games Lost</th><th>Weeks</th><th>Pts Gap</th></tr></thead>
 <tbody><tr><td><span class="pos-tag pos-wr">WR</span> George Pickens</td><td>2</td><td>13</td><td>+127.5</td></tr>
-<tr><td><span class="pos-tag pos-wr">WR</span> Quentin Johnston</td><td>2</td><td>12</td><td>+111.7</td></tr>
+<tr><td><span class="pos-tag pos-wr">WR</span> Quentin Johnston</td><td>2</td><td>12</td><td>+103.5</td></tr>
 <tr><td><span class="pos-tag pos-rb">RB</span> David Montgomery</td><td>1</td><td>12</td><td>+124.9</td></tr>
-<tr><td><span class="pos-tag pos-te">TE</span> T.J. Hockenson</td><td>1</td><td>12</td><td>+107.4</td></tr>
-<tr><td><span class="pos-tag pos-te">TE</span> Hunter Henry</td><td>1</td><td>11</td><td>+74.8</td></tr>
-<tr><td><span class="pos-tag pos-te">TE</span> Dallas Goedert</td><td>1</td><td>7</td><td>+59.1</td></tr>
+<tr><td><span class="pos-tag pos-te">TE</span> T.J. Hockenson</td><td>1</td><td>12</td><td>+112.1</td></tr>
+<tr><td><span class="pos-tag pos-te">TE</span> Hunter Henry</td><td>1</td><td>11</td><td>+73.7</td></tr>
+<tr><td><span class="pos-tag pos-te">TE</span> Dallas Goedert</td><td>1</td><td>7</td><td>+59.0</td></tr>
 <tr><td><span class="pos-tag pos-qb">QB</span> Aaron Rodgers</td><td>1</td><td>3</td><td>+38.4</td></tr>
 <tr><td><span class="pos-tag pos-rb">RB</span> Jadarian Price</td><td>1</td><td>3</td><td>+24.9</td></tr>
 </tbody></table></div><div class="loss-contrib-panel">
@@ -72855,6 +72870,1377 @@
   </div>
 </div>
 </div>
+<div id="page-luck" class="page-section">
+<div class="page-title">Luck Analysis</div>
+<div class="draft-container">
+  <h3>Summary <span class="info-icon">&#9432;<span class="info-tip">Luck metrics compare actual outcomes to projection-based expected outcomes. Projections are from Sleeper's weekly player projections, calculated using your league's scoring settings.</span></span></h3>
+  <div class="luck-summary-cards">
+  <div class="luck-card">
+    <div class="luck-card-title">Lucky Wins</div>
+    <div class="luck-card-value" style="color:#27ae60;">10</div>
+    <div class="luck-card-sub">Won despite being projected to lose</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Unlucky Losses</div>
+    <div class="luck-card-value" style="color:#c0392b;">13</div>
+    <div class="luck-card-sub">Lost despite being projected to win</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Luck Net</div>
+    <div class="luck-card-value" style="color:#c0392b;">-3</div>
+    <div class="luck-card-sub">Lucky wins minus unlucky losses</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Actual Record</div>
+    <div class="luck-card-value">30-33</div>
+    <div class="luck-card-sub">Your real win-loss record</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Projected Record</div>
+    <div class="luck-card-value">33-30</div>
+    <div class="luck-card-sub">Expected record based on projections</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Pts vs Projections</div>
+    <div class="luck-card-value" style="color:#c0392b;">-1,637.2</div>
+    <div class="luck-card-sub">9,940.0 actual vs 11,577.2 projected</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Proj-Optimal Would Help</div>
+    <div class="luck-card-value">40 / 72</div>
+    <div class="luck-card-sub">Weeks where projection-based lineup would have scored more (605.0 pts total)</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Lineup Accuracy</div>
+    <div class="luck-card-value">12.5%</div>
+    <div class="luck-card-sub">9/72 weeks matched proj-optimal lineup</div>
+  </div>
+</div>
+
+  <h3>League Comparison</h3>
+  <div class="stats-grid"><div class="stat-chart-box"><h4>Luck Net (Lucky W - Unlucky L) <span class="info-icon">&#9432;<span class="info-tip">Lucky wins minus unlucky losses. Positive = more lucky outcomes.</span></span></h4><div style="height:320px;"><canvas id="luckBar1"></canvas></div></div><div class="stat-chart-box"><h4>Lucky Wins <span class="info-icon">&#9432;<span class="info-tip">Won despite being projected to lose.</span></span></h4><div style="height:320px;"><canvas id="luckBar2"></canvas></div></div><div class="stat-chart-box"><h4>Unlucky Losses <span class="info-icon">&#9432;<span class="info-tip">Lost despite being projected to win.</span></span></h4><div style="height:320px;"><canvas id="luckBar3"></canvas></div></div><div class="stat-chart-box"><h4>Pts vs Projections <span class="info-icon">&#9432;<span class="info-tip">Total actual points minus total projected points. Positive = outperformed projections.</span></span></h4><div style="height:320px;"><canvas id="luckBar4"></canvas></div></div><div class="stat-chart-box"><h4>Lineup Accuracy % <span class="info-icon">&#9432;<span class="info-tip">Percentage of weeks where actual lineup matched the projection-optimal lineup.</span></span></h4><div style="height:320px;"><canvas id="luckBar5"></canvas></div></div><div class="stat-chart-box"><h4>Avg Weekly Boom/Bust <span class="info-icon">&#9432;<span class="info-tip">Average absolute difference between actual and projected points across all rostered players per week. Higher = more volatile.</span></span></h4><div style="height:320px;"><canvas id="luckBar6"></canvas></div></div></div>
+
+  <h3>Lineup Decisions vs Projections <span class="info-icon">&#9432;<span class="info-tip">Compares your actual starting lineup to the optimal lineup based on weekly projections. This shows how often you started/benched players against projection advice.</span></span></h3>
+  <div class="luck-lineup-grid">
+  <div class="luck-lineup-panel">
+    <h4>Most Benched (Proj Said Start) <span class="info-icon">&#9432;<span class="info-tip">Players projections said to start but you benched most often</span></span></h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Najee Harris</td><td>11</td></tr><tr><td>Dallas Goedert</td><td>11</td></tr><tr><td>Hunter Henry</td><td>10</td></tr><tr><td>Brock Purdy</td><td>6</td></tr><tr><td>Greg Dulcich</td><td>6</td></tr><tr><td>D'Andre Swift</td><td>5</td></tr><tr><td>Jordan Addison</td><td>5</td></tr><tr><td>T.J. Hockenson</td><td>5</td></tr><tr><td>Jake Ferguson</td><td>4</td></tr><tr><td>Chris Godwin Jr.</td><td>4</td></tr></tbody></table>
+  </div>
+  <div class="luck-lineup-panel">
+    <h4>Most Over-Started (Proj Said Bench) <span class="info-icon">&#9432;<span class="info-tip">Players you started most often that projections said to bench</span></span></h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>George Pickens</td><td>11</td></tr><tr><td>Quentin Johnston</td><td>11</td></tr><tr><td>Jordan Addison</td><td>10</td></tr><tr><td>Germie Bernard</td><td>7</td></tr><tr><td>Brian Robinson Jr.</td><td>6</td></tr><tr><td>Joshua Palmer</td><td>4</td></tr><tr><td>T.J. Hockenson</td><td>4</td></tr><tr><td>Dawson Knox</td><td>4</td></tr><tr><td>Kedon Slovis</td><td>4</td></tr><tr><td>Najee Harris</td><td>3</td></tr></tbody></table>
+  </div>
+</div>
+
+  <h3>Player Performance vs Projections (All-Time) <span class="info-icon">&#9432;<span class="info-tip">Total actual points minus total projected points for each player on your roster. Negative = underperformed projections.</span></span></h3>
+  <div class="luck-player-grid">
+  <div class="luck-player-panel">
+    <h4 style="color:#c0392b;">Biggest Underperformers</h4>
+    <table class="draft-table" id="pluckAll_under"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-te">TE</span> T.J. Hockenson</td>
+                  <td>614.0</td>
+                  <td>846.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-232.9</td>
+                  <td>-4.16</td>
+                  <td>56</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Hunter Henry</td>
+                  <td>616.8</td>
+                  <td>776.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-160.1</td>
+                  <td>-2.50</td>
+                  <td>64</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Zay Flowers</td>
+                  <td>360.6</td>
+                  <td>507.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-146.6</td>
+                  <td>-4.89</td>
+                  <td>30</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> D'Andre Swift</td>
+                  <td>868.8</td>
+                  <td>1,010.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-141.4</td>
+                  <td>-2.18</td>
+                  <td>65</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jordan Addison</td>
+                  <td>405.8</td>
+                  <td>515.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-110.0</td>
+                  <td>-2.44</td>
+                  <td>45</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Dallas Goedert</td>
+                  <td>397.4</td>
+                  <td>506.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-108.7</td>
+                  <td>-2.94</td>
+                  <td>37</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Jalen Hurts</td>
+                  <td>1,374.2</td>
+                  <td>1,471.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-97.6</td>
+                  <td>-1.84</td>
+                  <td>53</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> David Montgomery</td>
+                  <td>620.0</td>
+                  <td>698.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-78.9</td>
+                  <td>-1.64</td>
+                  <td>48</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tyreek Hill</td>
+                  <td>609.1</td>
+                  <td>685.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-76.7</td>
+                  <td>-2.07</td>
+                  <td>37</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Stefon Diggs</td>
+                  <td>417.2</td>
+                  <td>492.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-75.7</td>
+                  <td>-2.52</td>
+                  <td>30</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Najee Harris</td>
+                  <td>447.1</td>
+                  <td>520.4</td>
+                  <td style="color:#c0392b;font-weight:700;">-73.3</td>
+                  <td>-1.74</td>
+                  <td>42</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Gerald Everett</td>
+                  <td>134.2</td>
+                  <td>203.6</td>
+                  <td style="color:#c0392b;font-weight:700;">-69.4</td>
+                  <td>-2.17</td>
+                  <td>32</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Quentin Johnston</td>
+                  <td>241.0</td>
+                  <td>309.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-68.9</td>
+                  <td>-2.22</td>
+                  <td>31</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Greg Dulcich</td>
+                  <td>71.2</td>
+                  <td>137.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-66.3</td>
+                  <td>-4.74</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Joshua Palmer</td>
+                  <td>273.6</td>
+                  <td>334.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-60.5</td>
+                  <td>-1.37</td>
+                  <td>44</td>
+                </tr></tbody></table>
+  </div>
+  <div class="luck-player-panel">
+    <h4 style="color:#27ae60;">Biggest Overperformers</h4>
+    <table class="draft-table" id="pluckAll_over"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Bucky Irving</td>
+                  <td>198.6</td>
+                  <td>158.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+40.6</td>
+                  <td>+2.90</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Mac Jones</td>
+                  <td>158.9</td>
+                  <td>128.8</td>
+                  <td style="color:#27ae60;font-weight:700;">+30.1</td>
+                  <td>+2.15</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Derek Carr</td>
+                  <td>529.7</td>
+                  <td>501.2</td>
+                  <td style="color:#27ae60;font-weight:700;">+28.6</td>
+                  <td>+1.06</td>
+                  <td>27</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tyquan Thornton</td>
+                  <td>42.4</td>
+                  <td>14.6</td>
+                  <td style="color:#27ae60;font-weight:700;">+27.8</td>
+                  <td>+9.26</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Keaton Mitchell</td>
+                  <td>92.0</td>
+                  <td>69.4</td>
+                  <td style="color:#27ae60;font-weight:700;">+22.6</td>
+                  <td>+1.74</td>
+                  <td>13</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Brian Robinson Jr.</td>
+                  <td>523.2</td>
+                  <td>501.5</td>
+                  <td style="color:#27ae60;font-weight:700;">+21.7</td>
+                  <td>+0.43</td>
+                  <td>50</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Brock Purdy</td>
+                  <td>1,393.7</td>
+                  <td>1,376.2</td>
+                  <td style="color:#27ae60;font-weight:700;">+17.5</td>
+                  <td>+0.32</td>
+                  <td>55</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Rashee Rice</td>
+                  <td>159.2</td>
+                  <td>142.2</td>
+                  <td style="color:#27ae60;font-weight:700;">+17.0</td>
+                  <td>+1.70</td>
+                  <td>10</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Drew Lock</td>
+                  <td>52.1</td>
+                  <td>37.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+15.0</td>
+                  <td>+7.52</td>
+                  <td>2</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Kedon Slovis</td>
+                  <td>28.9</td>
+                  <td>17.1</td>
+                  <td style="color:#27ae60;font-weight:700;">+11.9</td>
+                  <td>+11.90</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tee Higgins</td>
+                  <td>351.4</td>
+                  <td>341.9</td>
+                  <td style="color:#27ae60;font-weight:700;">+9.5</td>
+                  <td>+0.43</td>
+                  <td>22</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Cade Klubnik</td>
+                  <td>8.9</td>
+                  <td>0.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+8.9</td>
+                  <td>+8.95</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Dawson Knox</td>
+                  <td>86.3</td>
+                  <td>81.1</td>
+                  <td style="color:#27ae60;font-weight:700;">+5.2</td>
+                  <td>+0.44</td>
+                  <td>12</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Davis Mills</td>
+                  <td>3.5</td>
+                  <td>0.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+3.5</td>
+                  <td>+3.50</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Greg Dortch</td>
+                  <td>14.3</td>
+                  <td>11.7</td>
+                  <td style="color:#27ae60;font-weight:700;">+2.6</td>
+                  <td>+0.88</td>
+                  <td>3</td>
+                </tr></tbody></table>
+  </div>
+</div>
+
+  <h3>Biggest Upsets <span class="info-icon">&#9432;<span class="info-tip">Matchups where the projected loser won. Upset Size = actual margin + projected margin (bigger = more shocking).</span></span></h3>
+  <table class="draft-table"><thead><tr>
+          <th>When</th><th>Result</th><th>Winner</th><th>Loser</th><th>Actual Margin</th><th>Upset Size</th>
+        </tr></thead><tbody><tr>
+              <td>2023 Wk14</td>
+              <td style="color:#c0392b;font-weight:700;">Lost</td>
+              <td>ryguy71096</td>
+              <td>FriedOysterCult</td>
+              <td>73.7</td>
+              <td>98.8</td>
+            </tr><tr>
+              <td>2026 Wk1</td>
+              <td style="color:#27ae60;font-weight:700;">Won</td>
+              <td>FriedOysterCult</td>
+              <td>KEJUP</td>
+              <td>74.6</td>
+              <td>95.0</td>
+            </tr><tr>
+              <td>2023 Wk17</td>
+              <td style="color:#c0392b;font-weight:700;">Lost</td>
+              <td>JYoungbauer</td>
+              <td>FriedOysterCult</td>
+              <td>64.6</td>
+              <td>83.0</td>
+            </tr><tr>
+              <td>2025 Wk4</td>
+              <td style="color:#c0392b;font-weight:700;">Lost</td>
+              <td>ryguy71096</td>
+              <td>FriedOysterCult</td>
+              <td>22.2</td>
+              <td>82.3</td>
+            </tr><tr>
+              <td>2026 Wk2</td>
+              <td style="color:#c0392b;font-weight:700;">Lost</td>
+              <td>ochobrento</td>
+              <td>FriedOysterCult</td>
+              <td>36.9</td>
+              <td>78.0</td>
+            </tr><tr>
+              <td>2026 Wk15</td>
+              <td style="color:#27ae60;font-weight:700;">Won</td>
+              <td>FriedOysterCult</td>
+              <td>ryguy71096</td>
+              <td>42.5</td>
+              <td>74.5</td>
+            </tr><tr>
+              <td>2024 Wk14</td>
+              <td style="color:#27ae60;font-weight:700;">Won</td>
+              <td>FriedOysterCult</td>
+              <td>JYoungbauer</td>
+              <td>40.5</td>
+              <td>61.7</td>
+            </tr><tr>
+              <td>2025 Wk15</td>
+              <td style="color:#27ae60;font-weight:700;">Won</td>
+              <td>FriedOysterCult</td>
+              <td>ryguy71096</td>
+              <td>29.8</td>
+              <td>59.4</td>
+            </tr><tr>
+              <td>2025 Wk3</td>
+              <td style="color:#27ae60;font-weight:700;">Won</td>
+              <td>FriedOysterCult</td>
+              <td>ochobrento</td>
+              <td>53.8</td>
+              <td>57.6</td>
+            </tr><tr>
+              <td>2025 Wk14</td>
+              <td style="color:#27ae60;font-weight:700;">Won</td>
+              <td>FriedOysterCult</td>
+              <td>JTRocketman</td>
+              <td>2.3</td>
+              <td>46.9</td>
+            </tr></tbody></table>
+
+  <h3>Per-Season Breakdown</h3>
+  <table class="draft-table"><thead><tr>
+    <th>Season</th><th>Actual</th><th>Projected</th><th>Lucky W</th><th>Unlucky L</th><th>Net</th><th>Pts vs Proj</th><th>Lineup Acc</th>
+  </tr></thead><tbody><tr class="season-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');">
+  <td>2023</td>
+  <td>11-5</td>
+  <td>15-1</td>
+  <td style="color:#27ae60;">0</td>
+  <td style="color:#c0392b;">4</td>
+  <td style="color:#c0392b;font-weight:700;">-4</td>
+  <td style="color:#c0392b;">-297.9</td>
+  <td>11.1%</td>
+</tr>
+<tr class="season-detail"><td colspan="8">
+  <div class="season-detail-inner">
+    <div class="luck-player-grid">
+  <div class="luck-player-panel">
+    <h4 style="color:#c0392b;">Biggest Underperformers</h4>
+    <table class="draft-table" id="pluck_2023_under"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Stefon Diggs</td>
+                  <td>245.8</td>
+                  <td>315.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-70.1</td>
+                  <td>-4.13</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Donovan Peoples-Jones</td>
+                  <td>29.7</td>
+                  <td>76.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-46.8</td>
+                  <td>-3.12</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> D'Andre Swift</td>
+                  <td>205.8</td>
+                  <td>249.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-43.9</td>
+                  <td>-2.75</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Jalen Hurts</td>
+                  <td>463.9</td>
+                  <td>505.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-41.2</td>
+                  <td>-2.43</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Gerald Everett</td>
+                  <td>122.1</td>
+                  <td>159.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-37.4</td>
+                  <td>-2.50</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Mike Gesicki</td>
+                  <td>69.9</td>
+                  <td>105.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-35.9</td>
+                  <td>-2.11</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> T.J. Hockenson</td>
+                  <td>240.5</td>
+                  <td>275.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-34.8</td>
+                  <td>-2.32</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Clyde Edwards-Helaire</td>
+                  <td>70.1</td>
+                  <td>102.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-32.7</td>
+                  <td>-2.18</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Van Jefferson</td>
+                  <td>30.0</td>
+                  <td>55.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-25.8</td>
+                  <td>-1.72</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Najee Harris</td>
+                  <td>207.0</td>
+                  <td>230.6</td>
+                  <td style="color:#c0392b;font-weight:700;">-23.6</td>
+                  <td>-1.39</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Odell Beckham Jr.</td>
+                  <td>102.0</td>
+                  <td>125.4</td>
+                  <td style="color:#c0392b;font-weight:700;">-23.4</td>
+                  <td>-1.67</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Chris Godwin Jr.</td>
+                  <td>194.2</td>
+                  <td>216.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-22.7</td>
+                  <td>-1.34</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Zach Charbonnet</td>
+                  <td>22.5</td>
+                  <td>43.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-21.2</td>
+                  <td>-4.24</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jordan Addison</td>
+                  <td>19.7</td>
+                  <td>37.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-17.6</td>
+                  <td>-5.86</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Marvin Jones</td>
+                  <td>5.2</td>
+                  <td>21.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-16.1</td>
+                  <td>-3.22</td>
+                  <td>5</td>
+                </tr></tbody></table>
+  </div>
+  <div class="luck-player-panel">
+    <h4 style="color:#27ae60;">Biggest Overperformers</h4>
+    <table class="draft-table" id="pluck_2023_over"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Brock Purdy</td>
+                  <td>381.4</td>
+                  <td>341.3</td>
+                  <td style="color:#27ae60;font-weight:700;">+40.1</td>
+                  <td>+2.67</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Keaton Mitchell</td>
+                  <td>76.4</td>
+                  <td>53.3</td>
+                  <td style="color:#27ae60;font-weight:700;">+23.1</td>
+                  <td>+2.89</td>
+                  <td>8</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Rashee Rice</td>
+                  <td>99.3</td>
+                  <td>76.7</td>
+                  <td style="color:#27ae60;font-weight:700;">+22.6</td>
+                  <td>+3.76</td>
+                  <td>6</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Brian Robinson Jr.</td>
+                  <td>206.1</td>
+                  <td>184.9</td>
+                  <td style="color:#27ae60;font-weight:700;">+21.2</td>
+                  <td>+1.41</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tyreek Hill</td>
+                  <td>352.9</td>
+                  <td>344.4</td>
+                  <td style="color:#27ae60;font-weight:700;">+8.5</td>
+                  <td>+0.53</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Derek Carr</td>
+                  <td>327.9</td>
+                  <td>321.7</td>
+                  <td style="color:#27ae60;font-weight:700;">+6.2</td>
+                  <td>+0.36</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Mike Williams</td>
+                  <td>44.7</td>
+                  <td>42.3</td>
+                  <td style="color:#27ae60;font-weight:700;">+2.4</td>
+                  <td>+0.80</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Cordarrelle Patterson</td>
+                  <td>45.0</td>
+                  <td>44.7</td>
+                  <td style="color:#27ae60;font-weight:700;">+0.4</td>
+                  <td>+0.03</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Christian McCaffrey</td>
+                  <td>404.3</td>
+                  <td>404.2</td>
+                  <td style="color:#27ae60;font-weight:700;">+0.1</td>
+                  <td>+0.01</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> David Montgomery</td>
+                  <td>133.1</td>
+                  <td>133.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-0.2</td>
+                  <td>-0.02</td>
+                  <td>9</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> George Pickens</td>
+                  <td>197.2</td>
+                  <td>198.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-1.6</td>
+                  <td>-0.09</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Kayshon Boutte</td>
+                  <td>3.4</td>
+                  <td>6.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-2.9</td>
+                  <td>-0.73</td>
+                  <td>4</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Joshua Palmer</td>
+                  <td>97.7</td>
+                  <td>102.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-4.4</td>
+                  <td>-0.44</td>
+                  <td>10</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Hunter Henry</td>
+                  <td>131.4</td>
+                  <td>138.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-7.5</td>
+                  <td>-0.54</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Curtis Samuel</td>
+                  <td>138.7</td>
+                  <td>147.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-8.3</td>
+                  <td>-0.52</td>
+                  <td>16</td>
+                </tr></tbody></table>
+  </div>
+</div>
+    <div class="luck-lineup-grid">
+  <div class="luck-lineup-panel">
+    <h4>Most Benched (Proj Said Start)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Najee Harris</td><td>5</td></tr><tr><td>Jake Ferguson</td><td>4</td></tr><tr><td>Chris Godwin Jr.</td><td>3</td></tr><tr><td>Clyde Edwards-Helaire</td><td>3</td></tr><tr><td>D'Andre Swift</td><td>1</td></tr><tr><td>George Pickens</td><td>1</td></tr><tr><td>Christian McCaffrey</td><td>1</td></tr><tr><td>Rashee Rice</td><td>1</td></tr><tr><td>Gerald Everett</td><td>1</td></tr><tr><td>Jordan Addison</td><td>1</td></tr></tbody></table>
+  </div>
+  <div class="luck-lineup-panel">
+    <h4>Most Over-Started (Proj Said Bench)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Brian Robinson Jr.</td><td>6</td></tr><tr><td>George Pickens</td><td>6</td></tr><tr><td>Curtis Samuel</td><td>2</td></tr><tr><td>Joshua Palmer</td><td>1</td></tr><tr><td>Najee Harris</td><td>1</td></tr><tr><td>Tyreek Hill</td><td>1</td></tr><tr><td>Jordan Addison</td><td>1</td></tr><tr><td>Rashee Rice</td><td>1</td></tr><tr><td>D'Andre Swift</td><td>1</td></tr><tr><td>Brock Purdy</td><td>1</td></tr></tbody></table>
+  </div>
+</div>
+  </div>
+</td></tr>
+<tr class="season-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');">
+  <td>2024</td>
+  <td>8-8</td>
+  <td>10-6</td>
+  <td style="color:#27ae60;">1</td>
+  <td style="color:#c0392b;">3</td>
+  <td style="color:#c0392b;font-weight:700;">-2</td>
+  <td style="color:#c0392b;">-280.4</td>
+  <td>11.1%</td>
+</tr>
+<tr class="season-detail"><td colspan="8">
+  <div class="season-detail-inner">
+    <div class="luck-player-grid">
+  <div class="luck-player-panel">
+    <h4 style="color:#c0392b;">Biggest Underperformers</h4>
+    <table class="draft-table" id="pluck_2024_under"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tyreek Hill</td>
+                  <td>204.2</td>
+                  <td>277.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-73.1</td>
+                  <td>-4.30</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Mike Williams</td>
+                  <td>52.8</td>
+                  <td>100.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-47.7</td>
+                  <td>-2.65</td>
+                  <td>18</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> George Pickens</td>
+                  <td>151.9</td>
+                  <td>198.6</td>
+                  <td style="color:#c0392b;font-weight:700;">-46.7</td>
+                  <td>-3.33</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Christian McCaffrey</td>
+                  <td>49.3</td>
+                  <td>94.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-44.7</td>
+                  <td>-11.17</td>
+                  <td>4</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> T.J. Hockenson</td>
+                  <td>101.5</td>
+                  <td>145.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-44.3</td>
+                  <td>-4.43</td>
+                  <td>10</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Curtis Samuel</td>
+                  <td>52.2</td>
+                  <td>87.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-35.7</td>
+                  <td>-2.55</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Brian Robinson Jr.</td>
+                  <td>171.3</td>
+                  <td>206.6</td>
+                  <td style="color:#c0392b;font-weight:700;">-35.3</td>
+                  <td>-2.52</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Gerald Everett</td>
+                  <td>12.1</td>
+                  <td>44.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-32.0</td>
+                  <td>-1.88</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> D'Andre Swift</td>
+                  <td>218.0</td>
+                  <td>243.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-25.7</td>
+                  <td>-1.51</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Grant Calcaterra</td>
+                  <td>22.2</td>
+                  <td>46.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-24.7</td>
+                  <td>-4.93</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Najee Harris</td>
+                  <td>215.1</td>
+                  <td>237.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-22.4</td>
+                  <td>-1.32</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Joshua Palmer</td>
+                  <td>101.4</td>
+                  <td>121.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-19.9</td>
+                  <td>-1.33</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Hunter Henry</td>
+                  <td>164.4</td>
+                  <td>183.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-18.7</td>
+                  <td>-1.17</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Dallas Goedert</td>
+                  <td>112.6</td>
+                  <td>131.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-18.4</td>
+                  <td>-1.84</td>
+                  <td>10</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Sterling Shepard</td>
+                  <td>19.9</td>
+                  <td>33.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-13.2</td>
+                  <td>-3.29</td>
+                  <td>4</td>
+                </tr></tbody></table>
+  </div>
+  <div class="luck-player-panel">
+    <h4 style="color:#27ae60;">Biggest Overperformers</h4>
+    <table class="draft-table" id="pluck_2024_over"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Bucky Irving</td>
+                  <td>198.6</td>
+                  <td>158.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+40.6</td>
+                  <td>+2.90</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Chris Godwin Jr.</td>
+                  <td>127.3</td>
+                  <td>103.1</td>
+                  <td style="color:#27ae60;font-weight:700;">+24.2</td>
+                  <td>+3.46</td>
+                  <td>7</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Derek Carr</td>
+                  <td>201.8</td>
+                  <td>179.4</td>
+                  <td style="color:#27ae60;font-weight:700;">+22.4</td>
+                  <td>+2.24</td>
+                  <td>10</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Drew Lock</td>
+                  <td>52.1</td>
+                  <td>37.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+15.0</td>
+                  <td>+7.52</td>
+                  <td>2</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> David Montgomery</td>
+                  <td>232.8</td>
+                  <td>220.2</td>
+                  <td style="color:#27ae60;font-weight:700;">+12.5</td>
+                  <td>+0.89</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jordan Addison</td>
+                  <td>196.0</td>
+                  <td>184.4</td>
+                  <td style="color:#27ae60;font-weight:700;">+11.6</td>
+                  <td>+0.77</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tutu Atwell</td>
+                  <td>92.4</td>
+                  <td>86.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+6.4</td>
+                  <td>+0.38</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Craig Reynolds</td>
+                  <td>13.8</td>
+                  <td>11.3</td>
+                  <td style="color:#27ae60;font-weight:700;">+2.5</td>
+                  <td>+1.27</td>
+                  <td>2</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Clyde Edwards-Helaire</td>
+                  <td>10.0</td>
+                  <td>8.3</td>
+                  <td style="color:#27ae60;font-weight:700;">+1.7</td>
+                  <td>+0.84</td>
+                  <td>2</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Keaton Mitchell</td>
+                  <td>15.6</td>
+                  <td>16.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-0.5</td>
+                  <td>-0.11</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Sam Howell</td>
+                  <td>-0.6</td>
+                  <td>0.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-0.6</td>
+                  <td>-0.60</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Brock Purdy</td>
+                  <td>359.5</td>
+                  <td>361.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-1.6</td>
+                  <td>-0.11</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Elijah Higgins</td>
+                  <td>25.0</td>
+                  <td>27.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-2.8</td>
+                  <td>-0.41</td>
+                  <td>7</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Jalen Hurts</td>
+                  <td>404.1</td>
+                  <td>407.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-3.3</td>
+                  <td>-0.22</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> K.J. Osborn</td>
+                  <td>10.4</td>
+                  <td>14.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-4.4</td>
+                  <td>-0.74</td>
+                  <td>6</td>
+                </tr></tbody></table>
+  </div>
+</div>
+    <div class="luck-lineup-grid">
+  <div class="luck-lineup-panel">
+    <h4>Most Benched (Proj Said Start)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Najee Harris</td><td>6</td></tr><tr><td>Dallas Goedert</td><td>4</td></tr><tr><td>D'Andre Swift</td><td>3</td></tr><tr><td>Brian Robinson Jr.</td><td>2</td></tr><tr><td>Grant Calcaterra</td><td>2</td></tr><tr><td>George Pickens</td><td>2</td></tr><tr><td>Chris Godwin Jr.</td><td>1</td></tr><tr><td>Brock Purdy</td><td>1</td></tr><tr><td>Drew Lock</td><td>1</td></tr><tr><td>Tutu Atwell</td><td>1</td></tr></tbody></table>
+  </div>
+  <div class="luck-lineup-panel">
+    <h4>Most Over-Started (Proj Said Bench)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>George Pickens</td><td>5</td></tr><tr><td>Jordan Addison</td><td>3</td></tr><tr><td>Hunter Henry</td><td>3</td></tr><tr><td>Joshua Palmer</td><td>3</td></tr><tr><td>Bucky Irving</td><td>2</td></tr><tr><td>Najee Harris</td><td>2</td></tr><tr><td>Jalen Hurts</td><td>2</td></tr><tr><td>Christian McCaffrey</td><td>1</td></tr><tr><td>Derek Carr</td><td>1</td></tr><tr><td>Tyreek Hill</td><td>1</td></tr></tbody></table>
+  </div>
+</div>
+  </div>
+</td></tr>
+<tr class="season-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');">
+  <td>2025</td>
+  <td>6-10</td>
+  <td>7-9</td>
+  <td style="color:#27ae60;">4</td>
+  <td style="color:#c0392b;">5</td>
+  <td style="color:#c0392b;font-weight:700;">-1</td>
+  <td style="color:#c0392b;">-317.0</td>
+  <td>22.2%</td>
+</tr>
+<tr class="season-detail"><td colspan="8">
+  <div class="season-detail-inner">
+    <div class="luck-player-grid">
+  <div class="luck-player-panel">
+    <h4 style="color:#c0392b;">Biggest Underperformers</h4>
+    <table class="draft-table" id="pluck_2025_under"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-te">TE</span> T.J. Hockenson</td>
+                  <td>122.3</td>
+                  <td>189.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-67.4</td>
+                  <td>-4.49</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Joe Flacco</td>
+                  <td>39.1</td>
+                  <td>84.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-45.2</td>
+                  <td>-11.30</td>
+                  <td>4</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Jalen Hurts</td>
+                  <td>397.3</td>
+                  <td>440.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-42.8</td>
+                  <td>-2.68</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Zay Flowers</td>
+                  <td>180.5</td>
+                  <td>222.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-41.5</td>
+                  <td>-2.97</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Joshua Palmer</td>
+                  <td>48.3</td>
+                  <td>88.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-39.9</td>
+                  <td>-3.33</td>
+                  <td>12</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Calvin Austin III</td>
+                  <td>81.8</td>
+                  <td>120.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-39.1</td>
+                  <td>-2.79</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> David Montgomery</td>
+                  <td>179.0</td>
+                  <td>217.6</td>
+                  <td style="color:#c0392b;font-weight:700;">-38.6</td>
+                  <td>-2.27</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Hunter Henry</td>
+                  <td>196.3</td>
+                  <td>234.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-38.5</td>
+                  <td>-2.26</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> DeAndre Hopkins</td>
+                  <td>35.8</td>
+                  <td>70.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-34.2</td>
+                  <td>-2.63</td>
+                  <td>13</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Jeremy McNichols</td>
+                  <td>50.8</td>
+                  <td>82.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-32.0</td>
+                  <td>-2.67</td>
+                  <td>12</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Isaiah Hodgins</td>
+                  <td>14.8</td>
+                  <td>44.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-29.7</td>
+                  <td>-4.95</td>
+                  <td>6</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jordan Addison</td>
+                  <td>126.1</td>
+                  <td>152.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-26.6</td>
+                  <td>-1.90</td>
+                  <td>14</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Dallas Goedert</td>
+                  <td>196.6</td>
+                  <td>217.9</td>
+                  <td style="color:#c0392b;font-weight:700;">-21.3</td>
+                  <td>-1.42</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Aaron Rodgers</td>
+                  <td>136.5</td>
+                  <td>153.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-16.7</td>
+                  <td>-2.38</td>
+                  <td>7</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Dyami Brown</td>
+                  <td>52.0</td>
+                  <td>68.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-16.2</td>
+                  <td>-1.08</td>
+                  <td>15</td>
+                </tr></tbody></table>
+  </div>
+  <div class="luck-player-panel">
+    <h4 style="color:#27ae60;">Biggest Overperformers</h4>
+    <table class="draft-table" id="pluck_2025_over"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Dawson Knox</td>
+                  <td>67.7</td>
+                  <td>47.4</td>
+                  <td style="color:#27ae60;font-weight:700;">+20.3</td>
+                  <td>+3.39</td>
+                  <td>6</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Mac Jones</td>
+                  <td>133.9</td>
+                  <td>113.7</td>
+                  <td style="color:#27ae60;font-weight:700;">+20.2</td>
+                  <td>+2.25</td>
+                  <td>9</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Brock Purdy</td>
+                  <td>243.5</td>
+                  <td>229.3</td>
+                  <td style="color:#27ae60;font-weight:700;">+14.3</td>
+                  <td>+1.59</td>
+                  <td>9</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> D'Andre Swift</td>
+                  <td>243.6</td>
+                  <td>233.8</td>
+                  <td style="color:#27ae60;font-weight:700;">+9.8</td>
+                  <td>+0.61</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tee Higgins</td>
+                  <td>175.2</td>
+                  <td>168.1</td>
+                  <td style="color:#27ae60;font-weight:700;">+7.1</td>
+                  <td>+0.59</td>
+                  <td>12</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Davis Mills</td>
+                  <td>3.5</td>
+                  <td>0.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+3.5</td>
+                  <td>+3.50</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Greg Dortch</td>
+                  <td>14.3</td>
+                  <td>11.7</td>
+                  <td style="color:#27ae60;font-weight:700;">+2.6</td>
+                  <td>+0.88</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Stefon Diggs</td>
+                  <td>58.9</td>
+                  <td>57.2</td>
+                  <td style="color:#27ae60;font-weight:700;">+1.7</td>
+                  <td>+0.34</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> KaVontae Turpin</td>
+                  <td>8.8</td>
+                  <td>7.5</td>
+                  <td style="color:#27ae60;font-weight:700;">+1.2</td>
+                  <td>+1.23</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Brian Robinson Jr.</td>
+                  <td>86.9</td>
+                  <td>85.8</td>
+                  <td style="color:#27ae60;font-weight:700;">+1.1</td>
+                  <td>+0.07</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jalen Nailor</td>
+                  <td>31.5</td>
+                  <td>30.7</td>
+                  <td style="color:#27ae60;font-weight:700;">+0.8</td>
+                  <td>+0.15</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Dylan Sampson</td>
+                  <td>98.1</td>
+                  <td>97.8</td>
+                  <td style="color:#27ae60;font-weight:700;">+0.3</td>
+                  <td>+0.02</td>
+                  <td>15</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> George Pickens</td>
+                  <td>40.1</td>
+                  <td>42.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-2.0</td>
+                  <td>-0.67</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Harold Fannin Jr.</td>
+                  <td>31.9</td>
+                  <td>35.4</td>
+                  <td style="color:#c0392b;font-weight:700;">-3.5</td>
+                  <td>-1.15</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Darius Slayton</td>
+                  <td>13.1</td>
+                  <td>19.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-6.4</td>
+                  <td>-2.14</td>
+                  <td>3</td>
+                </tr></tbody></table>
+  </div>
+</div>
+    <div class="luck-lineup-grid">
+  <div class="luck-lineup-panel">
+    <h4>Most Benched (Proj Said Start)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Hunter Henry</td><td>6</td></tr><tr><td>Brock Purdy</td><td>5</td></tr><tr><td>Dallas Goedert</td><td>4</td></tr><tr><td>T.J. Hockenson</td><td>4</td></tr><tr><td>Harold Fannin Jr.</td><td>2</td></tr><tr><td>Mac Jones</td><td>1</td></tr><tr><td>D'Andre Swift</td><td>1</td></tr><tr><td>Jeremy McNichols</td><td>1</td></tr><tr><td>Isaiah Hodgins</td><td>1</td></tr><tr><td>Calvin Austin III</td><td>1</td></tr></tbody></table>
+  </div>
+  <div class="luck-lineup-panel">
+    <h4>Most Over-Started (Proj Said Bench)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Quentin Johnston</td><td>6</td></tr><tr><td>Jordan Addison</td><td>5</td></tr><tr><td>Dawson Knox</td><td>4</td></tr><tr><td>Stefon Diggs</td><td>3</td></tr><tr><td>T.J. Hockenson</td><td>3</td></tr><tr><td>Tee Higgins</td><td>2</td></tr><tr><td>Jalen Tolbert</td><td>1</td></tr><tr><td>Aaron Rodgers</td><td>1</td></tr><tr><td>Dallas Goedert</td><td>1</td></tr><tr><td>Jalen Hurts</td><td>1</td></tr></tbody></table>
+  </div>
+</div>
+  </div>
+</td></tr>
+<tr class="season-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');">
+  <td>2026</td>
+  <td>5-10</td>
+  <td>1-14</td>
+  <td style="color:#27ae60;">5</td>
+  <td style="color:#c0392b;">1</td>
+  <td style="color:#27ae60;font-weight:700;">+4</td>
+  <td style="color:#c0392b;">-741.9</td>
+  <td>5.6%</td>
+</tr>
+<tr class="season-detail"><td colspan="8">
+  <div class="season-detail-inner">
+    <div class="luck-player-grid">
+  <div class="luck-player-panel">
+    <h4 style="color:#c0392b;">Biggest Underperformers</h4>
+    <table class="draft-table" id="pluck_2026_under"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Zay Flowers</td>
+                  <td>180.1</td>
+                  <td>285.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-105.1</td>
+                  <td>-6.57</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Hunter Henry</td>
+                  <td>124.7</td>
+                  <td>220.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-95.4</td>
+                  <td>-5.61</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> T.J. Hockenson</td>
+                  <td>149.7</td>
+                  <td>236.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-86.4</td>
+                  <td>-5.40</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> D'Andre Swift</td>
+                  <td>201.4</td>
+                  <td>283.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-81.6</td>
+                  <td>-5.10</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jordan Addison</td>
+                  <td>64.0</td>
+                  <td>141.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-77.3</td>
+                  <td>-5.95</td>
+                  <td>13</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Dallas Goedert</td>
+                  <td>88.2</td>
+                  <td>157.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-69.0</td>
+                  <td>-5.75</td>
+                  <td>12</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Quentin Johnston</td>
+                  <td>85.8</td>
+                  <td>145.6</td>
+                  <td style="color:#c0392b;font-weight:700;">-59.8</td>
+                  <td>-3.74</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Mike Washington Jr.</td>
+                  <td>59.2</td>
+                  <td>117.6</td>
+                  <td style="color:#c0392b;font-weight:700;">-58.4</td>
+                  <td>-3.44</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Greg Dulcich</td>
+                  <td>64.7</td>
+                  <td>119.4</td>
+                  <td style="color:#c0392b;font-weight:700;">-54.7</td>
+                  <td>-4.56</td>
+                  <td>12</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> David Montgomery</td>
+                  <td>75.2</td>
+                  <td>127.8</td>
+                  <td style="color:#c0392b;font-weight:700;">-52.6</td>
+                  <td>-6.57</td>
+                  <td>8</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Chris Bell</td>
+                  <td>46.9</td>
+                  <td>99.4</td>
+                  <td style="color:#c0392b;font-weight:700;">-52.5</td>
+                  <td>-3.28</td>
+                  <td>16</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Elijah Higgins</td>
+                  <td>1.4</td>
+                  <td>53.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-51.6</td>
+                  <td>-7.37</td>
+                  <td>7</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Romeo Doubs</td>
+                  <td>26.6</td>
+                  <td>74.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-47.4</td>
+                  <td>-5.26</td>
+                  <td>9</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Germie Bernard</td>
+                  <td>79.5</td>
+                  <td>125.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-46.0</td>
+                  <td>-2.71</td>
+                  <td>17</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Omar Cooper Jr.</td>
+                  <td>61.0</td>
+                  <td>106.3</td>
+                  <td style="color:#c0392b;font-weight:700;">-45.3</td>
+                  <td>-4.12</td>
+                  <td>11</td>
+                </tr></tbody></table>
+  </div>
+  <div class="luck-player-panel">
+    <h4 style="color:#27ae60;">Biggest Overperformers</h4>
+    <table class="draft-table" id="pluck_2026_over"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody><tr>
+                  <td><span class="pos-tag pos-rb">RB</span> Brian Robinson Jr.</td>
+                  <td>58.9</td>
+                  <td>24.2</td>
+                  <td style="color:#27ae60;font-weight:700;">+34.7</td>
+                  <td>+8.66</td>
+                  <td>4</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tyquan Thornton</td>
+                  <td>42.4</td>
+                  <td>14.6</td>
+                  <td style="color:#27ae60;font-weight:700;">+27.8</td>
+                  <td>+9.26</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Kedon Slovis</td>
+                  <td>28.9</td>
+                  <td>17.1</td>
+                  <td style="color:#27ae60;font-weight:700;">+11.9</td>
+                  <td>+11.90</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Mac Jones</td>
+                  <td>25.0</td>
+                  <td>15.1</td>
+                  <td style="color:#27ae60;font-weight:700;">+9.9</td>
+                  <td>+1.97</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Cade Klubnik</td>
+                  <td>8.9</td>
+                  <td>0.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+8.9</td>
+                  <td>+8.95</td>
+                  <td>1</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Joshua Palmer</td>
+                  <td>26.2</td>
+                  <td>22.4</td>
+                  <td style="color:#27ae60;font-weight:700;">+3.8</td>
+                  <td>+0.54</td>
+                  <td>7</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Tee Higgins</td>
+                  <td>176.2</td>
+                  <td>173.8</td>
+                  <td style="color:#27ae60;font-weight:700;">+2.4</td>
+                  <td>+0.24</td>
+                  <td>10</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jordan Watkins</td>
+                  <td>49.2</td>
+                  <td>48.0</td>
+                  <td style="color:#27ae60;font-weight:700;">+1.1</td>
+                  <td>+0.11</td>
+                  <td>10</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Dontayvion Wicks</td>
+                  <td>15.2</td>
+                  <td>14.8</td>
+                  <td style="color:#27ae60;font-weight:700;">+0.4</td>
+                  <td>+0.18</td>
+                  <td>2</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jayden Reed</td>
+                  <td>0.0</td>
+                  <td>1.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-1.0</td>
+                  <td>-0.48</td>
+                  <td>2</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Brenen Thompson</td>
+                  <td>2.3</td>
+                  <td>5.1</td>
+                  <td style="color:#c0392b;font-weight:700;">-2.8</td>
+                  <td>-0.56</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-wr">WR</span> Jalen Tolbert</td>
+                  <td>3.2</td>
+                  <td>7.2</td>
+                  <td style="color:#c0392b;font-weight:700;">-4.0</td>
+                  <td>-1.32</td>
+                  <td>3</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Jalen Hurts</td>
+                  <td>108.9</td>
+                  <td>119.0</td>
+                  <td style="color:#c0392b;font-weight:700;">-10.2</td>
+                  <td>-2.03</td>
+                  <td>5</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-te">TE</span> Dawson Knox</td>
+                  <td>18.6</td>
+                  <td>33.7</td>
+                  <td style="color:#c0392b;font-weight:700;">-15.1</td>
+                  <td>-2.52</td>
+                  <td>6</td>
+                </tr><tr>
+                  <td><span class="pos-tag pos-qb">QB</span> Tyson Bagent</td>
+                  <td>2.0</td>
+                  <td>17.5</td>
+                  <td style="color:#c0392b;font-weight:700;">-15.5</td>
+                  <td>-15.48</td>
+                  <td>1</td>
+                </tr></tbody></table>
+  </div>
+</div>
+    <div class="luck-lineup-grid">
+  <div class="luck-lineup-panel">
+    <h4>Most Benched (Proj Said Start)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Greg Dulcich</td><td>6</td></tr><tr><td>Jordan Addison</td><td>4</td></tr><tr><td>Hunter Henry</td><td>4</td></tr><tr><td>Dallas Goedert</td><td>3</td></tr><tr><td>Elijah Higgins</td><td>2</td></tr><tr><td>Justice Hill</td><td>2</td></tr><tr><td>T.J. Hockenson</td><td>1</td></tr><tr><td>Joshua Palmer</td><td>1</td></tr><tr><td>Quentin Johnston</td><td>1</td></tr><tr><td>Mike Washington Jr.</td><td>1</td></tr></tbody></table>
+  </div>
+  <div class="luck-lineup-panel">
+    <h4>Most Over-Started (Proj Said Bench)</h4>
+    <table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th></tr></thead><tbody><tr><td>Germie Bernard</td><td>7</td></tr><tr><td>Quentin Johnston</td><td>5</td></tr><tr><td>Kedon Slovis</td><td>4</td></tr><tr><td>Dylan Sampson</td><td>3</td></tr><tr><td>Dontayvion Wicks</td><td>2</td></tr><tr><td>Zonovan Knight</td><td>2</td></tr><tr><td>Jadarian Price</td><td>1</td></tr><tr><td>Tyson Bagent</td><td>1</td></tr><tr><td>Jordan Addison</td><td>1</td></tr><tr><td>Justice Hill</td><td>1</td></tr></tbody></table>
+  </div>
+</div>
+  </div>
+</td></tr>
+</tbody></table>
+</div>
+</div>
 <script>
 var barValuePlugin = {
   id: 'barValueLabels',
@@ -73084,6 +74470,12 @@ makeBarChart("wvBar51_uo",["joshtan77", "JTRocketman", "FriedOysterCult", "ochob
 makeBarChart("wvBar51_st",["joshtan77", "JTRocketman", "FriedOysterCult", "ochobrento", "godstoness", "ChosenOneFF", "JYoungbauer", "rd1223", "KEJUP", "ryguy71096"],[25.0, 47.0, 55.0, 63.0, 68.0, 100.0, 115.0, 151.0, 199.0, 300.0],2,"",false);
 makeBarChart("wvBar52_uo",["joshtan77", "JTRocketman", "rd1223", "ochobrento", "ChosenOneFF", "KEJUP", "godstoness", "FriedOysterCult", "JYoungbauer", "ryguy71096"],[1.9, 2.1, 3.4, 4.5, 5.6, 6.4, 6.8, 6.9, 9.6, 14.3],7,"",false);
 makeBarChart("wvBar52_st",["joshtan77", "JTRocketman", "rd1223", "ochobrento", "ChosenOneFF", "KEJUP", "godstoness", "FriedOysterCult", "JYoungbauer", "ryguy71096"],[1.9, 2.1, 3.4, 4.5, 5.6, 6.4, 6.8, 6.9, 9.6, 14.3],7,"",false);
+makeBarChart("luckBar1",["ryguy71096", "ChosenOneFF", "joshtan77", "ochobrento", "rd1223", "JTRocketman", "FriedOysterCult", "KEJUP", "JYoungbauer", "godstoness"],[12, 5, 4, 1, -1, -3, -3, -4, -5, -6],6,"",true);
+makeBarChart("luckBar2",["ryguy71096", "joshtan77", "ChosenOneFF", "ochobrento", "JYoungbauer", "FriedOysterCult", "rd1223", "KEJUP", "godstoness", "JTRocketman"],[16, 14, 11, 10, 10, 10, 9, 8, 8, 6],5,"",true);
+makeBarChart("luckBar3",["ryguy71096", "ChosenOneFF", "ochobrento", "JTRocketman", "joshtan77", "rd1223", "KEJUP", "FriedOysterCult", "godstoness", "JYoungbauer"],[4, 6, 9, 9, 10, 10, 12, 13, 14, 15],7,"",false);
+makeBarChart("luckBar4",["ryguy71096", "FriedOysterCult", "rd1223", "ChosenOneFF", "joshtan77", "godstoness", "ochobrento", "JTRocketman", "JYoungbauer", "KEJUP"],[-1514.79, -1637.21, -1719.89, -1784.32, -1787.62, -1881.27, -1921.23, -2082.56, -2213.18, -2328.8],1,"",true);
+makeBarChart("luckBar5",["ryguy71096", "godstoness", "rd1223", "joshtan77", "JTRocketman", "JYoungbauer", "ChosenOneFF", "FriedOysterCult", "KEJUP", "ochobrento"],[27.8, 27.8, 26.4, 20.8, 19.4, 16.7, 13.9, 12.5, 9.7, 9.7],7,"",true);
+makeBarChart("luckBar6",["joshtan77", "ryguy71096", "FriedOysterCult", "ochobrento", "godstoness", "ChosenOneFF", "JTRocketman", "JYoungbauer", "rd1223", "KEJUP"],[37.57, 41.79, 42.63, 45.7, 49.61, 51.44, 53.76, 54.33, 58.19, 60.73],2,"",false);
 function makeChart(id, values, leagueAvgValues, labels, colors) {
   const ctx = document.getElementById(id).getContext('2d');
   // Semi-transparent versions for the league average ring

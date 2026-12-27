@@ -26,7 +26,7 @@ from sleeper_trades.models import AssetType, NodeType
 from sleeper_trades.resolver import DraftPickResolver
 from sleeper_trades.engine import TradeTreeEngine
 from sleeper_trades.points import fetch_all_matchups, calculate_points
-from sleeper_trades.efficiency import calculate_efficiency, calculate_lineup_mistakes, calculate_draft_efficiency, calculate_trade_efficiency, calculate_waiver_efficiency, _ordinal
+from sleeper_trades.efficiency import calculate_efficiency, calculate_lineup_mistakes, calculate_draft_efficiency, calculate_trade_efficiency, calculate_waiver_efficiency, calculate_luck, _ordinal
 
 LEAGUE_ID = "1312920712398254080"
 
@@ -2064,6 +2064,312 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
 </div>
 </div>'''
 
+    # ── Luck tab ──
+    luck = data.get("luck", {})
+    all_luck = data.get("all_luck", {})
+    luck_at = luck.get("all_time", {})
+    luck_seasons = luck.get("per_season", {})
+    luck_player_all = luck.get("player_luck_all", [])
+    luck_player_season = luck.get("player_luck_season", {})
+    luck_lineup = luck.get("lineup_decisions", {})
+    luck_upsets = luck.get("biggest_upsets", [])
+
+    # --- Luck summary cards ---
+    lucky_w = luck_at.get("lucky_wins", 0)
+    unlucky_l = luck_at.get("unlucky_losses", 0)
+    proj_w = luck_at.get("proj_wins", 0)
+    proj_l = luck_at.get("proj_losses", 0)
+    actual_w = luck_at.get("actual_wins", 0)
+    actual_l = luck_at.get("actual_losses", 0)
+    proj_better = luck_at.get("proj_optimal_better", 0)
+    proj_worse = luck_at.get("proj_optimal_worse", 0)
+    proj_pts_gained = luck_at.get("proj_optimal_pts_gained", 0)
+    proj_pts_lost = luck_at.get("proj_optimal_pts_lost", 0)
+    total_actual = luck_at.get("total_actual_pts", 0)
+    total_proj = luck_at.get("total_projected_pts", 0)
+    weeks_counted = luck_at.get("weeks_counted", 0)
+    lineup_mistakes_total = luck_lineup.get("total_mistakes", 0)
+    luck_net = lucky_w - unlucky_l
+    luck_color = "#27ae60" if luck_net > 0 else ("#c0392b" if luck_net < 0 else "#888")
+    pts_diff = total_actual - total_proj
+    pts_color = "#27ae60" if pts_diff > 0 else ("#c0392b" if pts_diff < 0 else "#888")
+    accuracy_pct = round((weeks_counted - lineup_mistakes_total) / max(weeks_counted, 1) * 100, 1)
+
+    luck_summary_html = f'''<div class="luck-summary-cards">
+  <div class="luck-card">
+    <div class="luck-card-title">Lucky Wins</div>
+    <div class="luck-card-value" style="color:#27ae60;">{lucky_w}</div>
+    <div class="luck-card-sub">Won despite being projected to lose</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Unlucky Losses</div>
+    <div class="luck-card-value" style="color:#c0392b;">{unlucky_l}</div>
+    <div class="luck-card-sub">Lost despite being projected to win</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Luck Net</div>
+    <div class="luck-card-value" style="color:{luck_color};">{'+' if luck_net > 0 else ''}{luck_net}</div>
+    <div class="luck-card-sub">Lucky wins minus unlucky losses</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Actual Record</div>
+    <div class="luck-card-value">{actual_w}-{actual_l}</div>
+    <div class="luck-card-sub">Your real win-loss record</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Projected Record</div>
+    <div class="luck-card-value">{proj_w}-{proj_l}</div>
+    <div class="luck-card-sub">Expected record based on projections</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Pts vs Projections</div>
+    <div class="luck-card-value" style="color:{pts_color};">{'+' if pts_diff > 0 else ''}{pts_diff:,.1f}</div>
+    <div class="luck-card-sub">{total_actual:,.1f} actual vs {total_proj:,.1f} projected</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Proj-Optimal Would Help</div>
+    <div class="luck-card-value">{proj_better} / {weeks_counted}</div>
+    <div class="luck-card-sub">Weeks where projection-based lineup would have scored more ({proj_pts_gained:,.1f} pts total)</div>
+  </div>
+  <div class="luck-card">
+    <div class="luck-card-title">Lineup Accuracy</div>
+    <div class="luck-card-value">{accuracy_pct}%</div>
+    <div class="luck-card-sub">{weeks_counted - lineup_mistakes_total}/{weeks_counted} weeks matched proj-optimal lineup</div>
+  </div>
+</div>'''
+
+    # --- League luck leaderboard charts ---
+    _luck_bar_id = [0]
+    _luck_bar_init_calls = []
+
+    def _luck_leaderboard_chart(metric_key, title, tooltip="", higher_better=True, fmt=".1f", color=None):
+        _luck_bar_id[0] += 1
+        cid = f"luckBar{_luck_bar_id[0]}"
+        items = []
+        for r_id, r_data in all_luck.items():
+            at_data = r_data.get("all_time", {})
+            val = at_data.get(metric_key, 0)
+            lbl = engine._franchise_label(r_id)
+            items.append((lbl, val, r_id))
+        items.sort(key=lambda x: x[1], reverse=higher_better)
+        labels_js = json.dumps([x[0] for x in items])
+        values_js = json.dumps([round(x[1], 2) for x in items])
+        hl_idx = next((i for i, x in enumerate(items) if x[2] == mgr_rid), -1)
+        n = max(len(items), 1)
+        h = max(n * 60, 350)
+        tip_html = f'<span class="info-icon">&#9432;<span class="info-tip">{tooltip}</span></span>' if tooltip else ""
+        _luck_bar_init_calls.append(
+            f'makeBarChart("{cid}",{labels_js},{values_js},{hl_idx},"",{str(higher_better).lower()});'
+        )
+        return f'<div class="stat-chart-box"><h4>{title} {tip_html}</h4><div style="height:{h}px;"><canvas id="{cid}"></canvas></div></div>'
+
+    # Computed metrics
+    for r_id, r_data in all_luck.items():
+        at_d = r_data.get("all_time", {})
+        at_d["luck_net"] = at_d.get("lucky_wins", 0) - at_d.get("unlucky_losses", 0)
+        at_d["pts_vs_proj"] = at_d.get("total_actual_pts", 0) - at_d.get("total_projected_pts", 0)
+        wks = at_d.get("weeks_counted", 1) or 1
+        mist = r_data.get("lineup_decisions", {}).get("total_mistakes", 0)
+        at_d["lineup_accuracy"] = round((wks - mist) / wks * 100, 1)
+        # Boom/bust: avg absolute diff per week from player data
+        pl_all = r_data.get("player_luck_all", [])
+        total_abs_diff = sum(abs(p.get("diff", 0)) for p in pl_all)
+        at_d["total_variance"] = round(total_abs_diff, 1)
+        at_d["avg_weekly_variance"] = round(total_abs_diff / wks, 2)
+
+    luck_charts_html = '<div class="stats-grid">'
+    luck_charts_html += _luck_leaderboard_chart("luck_net", "Luck Net (Lucky W - Unlucky L)",
+        "Lucky wins minus unlucky losses. Positive = more lucky outcomes.", higher_better=True, color="#4A90D9")
+    luck_charts_html += _luck_leaderboard_chart("lucky_wins", "Lucky Wins",
+        "Won despite being projected to lose.", higher_better=True, color="#27ae60")
+    luck_charts_html += _luck_leaderboard_chart("unlucky_losses", "Unlucky Losses",
+        "Lost despite being projected to win.", higher_better=False, color="#c0392b")
+    luck_charts_html += _luck_leaderboard_chart("pts_vs_proj", "Pts vs Projections",
+        "Total actual points minus total projected points. Positive = outperformed projections.", higher_better=True, color="#FF8C00")
+    luck_charts_html += _luck_leaderboard_chart("lineup_accuracy", "Lineup Accuracy %",
+        "Percentage of weeks where actual lineup matched the projection-optimal lineup.", higher_better=True, color="#2ecc71")
+    luck_charts_html += _luck_leaderboard_chart("avg_weekly_variance", "Avg Weekly Boom/Bust",
+        "Average absolute difference between actual and projected points across all rostered players per week. Higher = more volatile.", higher_better=False, color="#9b59b6")
+    luck_charts_html += '</div>'
+
+    # --- Lineup decisions: most pulled / most put in ---
+    most_pulled = luck_lineup.get("most_pulled", [])
+    most_put_in = luck_lineup.get("most_put_in", [])
+
+    def _lineup_decision_rows(items, label, wrong_label):
+        if not items:
+            return f'<div class="luck-empty">No {label} data available</div>'
+        rows = ""
+        for item in items[:10]:
+            name = item[0]
+            total = item[1] if len(item) > 1 else 0
+            wrong = item[2] if len(item) > 2 else 0
+            wrong_color = "#c0392b" if wrong > 0 else "#888"
+            rows += f'<tr><td>{name}</td><td>{total}</td><td style="color:{wrong_color};font-weight:700;">{wrong}</td></tr>'
+        return f'''<table class="draft-table"><thead><tr>
+        <th>Player</th><th>Times</th><th>{wrong_label} <span class="info-icon">&#9432;<span class="info-tip">Times the proj-optimal lineup would have actually scored more — meaning the decision to deviate was costly.</span></span></th></tr></thead><tbody>{rows}</tbody></table>'''
+
+    lineup_decision_html = f'''<div class="luck-lineup-grid">
+  <div class="luck-lineup-panel">
+    <h4>Most Benched (Proj Said Start) <span class="info-icon">&#9432;<span class="info-tip">Players projections said to start but you benched most often</span></span></h4>
+    {_lineup_decision_rows(most_put_in, "benched", "Cost You")}
+  </div>
+  <div class="luck-lineup-panel">
+    <h4>Most Over-Started (Proj Said Bench) <span class="info-icon">&#9432;<span class="info-tip">Players you started most often that projections said to bench</span></span></h4>
+    {_lineup_decision_rows(most_pulled, "over-started", "Cost You")}
+  </div>
+</div>'''
+
+    # --- Player over/underperformance table ---
+    def _player_luck_table(players, table_id, limit=15):
+        if not players:
+            return '<div class="luck-empty">No player data available</div>'
+        # Show worst underperformers and best overperformers
+        underperformers = players[:limit]
+        overperformers = list(reversed(players[-limit:]))
+        def _rows(plist):
+            rows = ""
+            for p in plist:
+                diff = p.get("diff", 0)
+                diff_color = "#27ae60" if diff > 0 else "#c0392b"
+                pos = p.get("position", "")
+                pos_cls = f"pos-{pos.lower()}" if pos else ""
+                rows += f'''<tr>
+                  <td><span class="pos-tag {pos_cls}">{pos}</span> {p["name"]}</td>
+                  <td>{p["actual_pts"]:,.1f}</td>
+                  <td>{p["projected_pts"]:,.1f}</td>
+                  <td style="color:{diff_color};font-weight:700;">{'+' if diff > 0 else ''}{diff:,.1f}</td>
+                  <td>{p.get("avg_diff", 0):+.2f}</td>
+                  <td>{p["weeks"]}</td>
+                </tr>'''
+            return rows
+        return f'''<div class="luck-player-grid">
+  <div class="luck-player-panel">
+    <h4 style="color:#c0392b;">Biggest Underperformers</h4>
+    <table class="draft-table" id="{table_id}_under"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody>{_rows(underperformers)}</tbody></table>
+  </div>
+  <div class="luck-player-panel">
+    <h4 style="color:#27ae60;">Biggest Overperformers</h4>
+    <table class="draft-table" id="{table_id}_over"><thead><tr>
+      <th>Player</th><th>Actual</th><th>Projected</th><th>Diff</th><th>Avg/Wk</th><th>Weeks</th>
+    </tr></thead><tbody>{_rows(overperformers)}</tbody></table>
+  </div>
+</div>'''
+
+    player_luck_all_html = _player_luck_table(luck_player_all, "pluckAll")
+
+    # --- Biggest upsets table ---
+    def _upsets_table(upsets):
+        if not upsets:
+            return '<div class="luck-empty">No upsets recorded</div>'
+        rows = ""
+        for u in upsets[:15]:
+            winner_name = engine._franchise_label(u["winner"])
+            loser_name = engine._franchise_label(u["loser"])
+            is_winner = u["winner"] == mgr_rid
+            role = "Won" if is_winner else "Lost"
+            role_color = "#27ae60" if is_winner else "#c0392b"
+            proj_spread = -u.get("proj_margin", 0)
+            rows += f'''<tr>
+              <td>{u["season"]} Wk{u["week"]}</td>
+              <td style="color:{role_color};font-weight:700;">{role}</td>
+              <td>{winner_name}</td>
+              <td>{loser_name}</td>
+              <td style="color:#c0392b;">{proj_spread:+.1f}</td>
+              <td style="color:#27ae60;">+{u["actual_margin"]}</td>
+              <td style="font-weight:700;">{u["proj_diff"]}</td>
+            </tr>'''
+        return f'''<table class="draft-table"><thead><tr>
+          <th>When</th><th>Result</th><th>Winner</th><th>Loser</th>
+          <th>Proj Spread <span class="info-icon">&#9432;<span class="info-tip">How much the winner was projected to lose by. Negative = underdog.</span></span></th>
+          <th>Win Margin <span class="info-icon">&#9432;<span class="info-tip">How much the winner actually won by.</span></span></th>
+          <th>Upset Size <span class="info-icon">&#9432;<span class="info-tip">Total swing from expectation: |projected spread| + actual win margin. Bigger = more shocking upset.</span></span></th>
+        </tr></thead><tbody>{rows}</tbody></table>'''
+
+    upsets_html = _upsets_table(luck_upsets)
+
+    # --- Per-season luck breakdown ---
+    luck_season_rows = ""
+    all_seasons_sorted = sorted(luck_seasons.keys())
+    for s_key in all_seasons_sorted:
+        sl = luck_seasons[s_key]
+        s_lw = sl.get("lucky_wins", 0)
+        s_ul = sl.get("unlucky_losses", 0)
+        s_net = s_lw - s_ul
+        s_net_color = "#27ae60" if s_net > 0 else ("#c0392b" if s_net < 0 else "#888")
+        s_aw = sl.get("actual_wins", 0)
+        s_al = sl.get("actual_losses", 0)
+        s_pw = sl.get("proj_wins", 0)
+        s_pl = sl.get("proj_losses", 0)
+        s_wks = sl.get("weeks_counted", 0)
+        s_mist = sl.get("lineup_mistakes", 0)
+        s_acc = round((s_wks - s_mist) / max(s_wks, 1) * 100, 1)
+        s_pts_diff = sl.get("total_actual_pts", 0) - sl.get("total_projected_pts", 0)
+        s_pts_color = "#27ae60" if s_pts_diff > 0 else ("#c0392b" if s_pts_diff < 0 else "#888")
+
+        # Per-season player table
+        s_players = luck_player_season.get(s_key, [])
+        s_player_html = _player_luck_table(s_players, f"pluck_{s_key}")
+
+        # Per-season lineup decisions
+        s_ld = luck_lineup.get("per_season", {}).get(s_key, {})
+        s_pulled = s_ld.get("most_pulled", [])
+        s_put_in = s_ld.get("most_put_in", [])
+        s_lineup_html = f'''<div class="luck-lineup-grid">
+  <div class="luck-lineup-panel">
+    <h4>Most Benched (Proj Said Start)</h4>
+    {_lineup_decision_rows(s_put_in, "benched", "Cost You")}
+  </div>
+  <div class="luck-lineup-panel">
+    <h4>Most Over-Started (Proj Said Bench)</h4>
+    {_lineup_decision_rows(s_pulled, "over-started", "Cost You")}
+  </div>
+</div>'''
+
+        luck_season_rows += f'''<tr class="season-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');">
+  <td>{s_key}</td>
+  <td>{s_aw}-{s_al}</td>
+  <td>{s_pw}-{s_pl}</td>
+  <td style="color:#27ae60;">{s_lw}</td>
+  <td style="color:#c0392b;">{s_ul}</td>
+  <td style="color:{s_net_color};font-weight:700;">{'+' if s_net > 0 else ''}{s_net}</td>
+  <td style="color:{s_pts_color};">{'+' if s_pts_diff > 0 else ''}{s_pts_diff:,.1f}</td>
+  <td>{s_acc}%</td>
+</tr>
+<tr class="season-detail"><td colspan="8">
+  <div class="season-detail-inner">
+    {s_player_html}
+    {s_lineup_html}
+  </div>
+</td></tr>\n'''
+
+    luck_html = f'''<div id="page-luck" class="page-section">
+<div class="page-title">Luck Analysis</div>
+<div class="draft-container">
+  <h3>Summary <span class="info-icon">&#9432;<span class="info-tip">Luck metrics compare actual outcomes to projection-based expected outcomes. Projections are from Sleeper\'s weekly player projections, calculated using your league\'s scoring settings.</span></span></h3>
+  {luck_summary_html}
+
+  <h3>League Comparison</h3>
+  {luck_charts_html}
+
+  <h3>Lineup Decisions vs Projections <span class="info-icon">&#9432;<span class="info-tip">Compares your actual starting lineup to the optimal lineup based on weekly projections. This shows how often you started/benched players against projection advice.</span></span></h3>
+  {lineup_decision_html}
+
+  <h3>Player Performance vs Projections (All-Time) <span class="info-icon">&#9432;<span class="info-tip">Total actual points minus total projected points for each player on your roster. Negative = underperformed projections.</span></span></h3>
+  {player_luck_all_html}
+
+  <h3>Biggest Upsets <span class="info-icon">&#9432;<span class="info-tip">Matchups where the projected loser won. Upset Size = actual margin + projected margin (bigger = more shocking).</span></span></h3>
+  {upsets_html}
+
+  <h3>Per-Season Breakdown</h3>
+  <table class="draft-table"><thead><tr>
+    <th>Season</th><th>Actual</th><th>Projected</th><th>Lucky W</th><th>Unlucky L</th><th>Net</th><th>Pts vs Proj</th><th>Lineup Acc</th>
+  </tr></thead><tbody>{luck_season_rows}</tbody></table>
+</div>
+</div>'''
+
     page = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2186,6 +2492,21 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                background: #333; color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 11px;
                white-space: normal; width: 220px; z-index: 100; pointer-events: none; font-weight: 400; }}
   .info-icon:hover .info-tip {{ visibility: visible; }}
+  .luck-summary-cards {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }}
+  .luck-card {{ background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+               padding: 16px; text-align: center; }}
+  .luck-card-title {{ font-size: 12px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }}
+  .luck-card-value {{ font-size: 28px; font-weight: 800; margin: 6px 0; }}
+  .luck-card-sub {{ font-size: 11px; color: #999; }}
+  .luck-lineup-grid {{ display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0; }}
+  .luck-lineup-panel {{ flex: 1; min-width: 300px; }}
+  .luck-player-grid {{ display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0; }}
+  .luck-player-panel {{ flex: 1; min-width: 400px; overflow-x: auto; }}
+  .luck-empty {{ color: #999; font-style: italic; padding: 12px; }}
+  .stat-chart-box {{ background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+                     padding: 16px; margin-bottom: 0; }}
+  .stat-chart-box h4 {{ margin: 0 0 8px; font-size: 13px; color: #1a1a2e; }}
+  #page-luck .stats-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }}
   .page-section {{ display: none; }}
   .page-section.active {{ display: block; }}
   .eff-container {{ max-width: 900px; margin: 20px auto; padding: 0 20px; }}
@@ -2376,6 +2697,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
   <span class="page-tab" onclick="switchPage('draft-efficiency')">Draft Efficiency</span>
   <span class="page-tab" onclick="switchPage('trade-efficiency')">Trade Efficiency</span>
   <span class="page-tab" onclick="switchPage('waiver-efficiency')">Waiver Efficiency</span>
+  <span class="page-tab" onclick="switchPage('luck')">Luck</span>
 </div>
 <div id="page-roster-history" class="page-section active">
 <div class="page-title">Roster History</div>
@@ -2635,6 +2957,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
 </div><!-- end page-draft-efficiency -->
 {trade_efficiency_html}
 {waiver_efficiency_html}
+{luck_html}
 <script>
 var barValuePlugin = {{
   id: 'barValueLabels',
@@ -2688,6 +3011,7 @@ function makeBarChart(canvasId, labels, values, highlightIdx, title, higherBette
 }}
 // Initialize all bar charts
 {chr(10).join(_bar_init_calls)}
+{chr(10).join(_luck_bar_init_calls)}
 function makeChart(id, values, leagueAvgValues, labels, colors) {{
   const ctx = document.getElementById(id).getContext('2d');
   // Semi-transparent versions for the league average ring
@@ -3340,6 +3664,8 @@ def main():
     trade_eff_data = calculate_trade_efficiency(engine, ingestor, matchup_data)
     print("Calculating waiver efficiency...")
     waiver_eff_data = calculate_waiver_efficiency(engine, ingestor, matchup_data)
+    print("Calculating luck metrics...")
+    luck_data = calculate_luck(ingestor, matchup_data)
 
     # Calculate league-wide averages
     bucket_keys = ["draft", "trade", "waiver"]
@@ -3442,6 +3768,8 @@ def main():
         data["all_draft_efficiency"] = draft_eff_data
         data["trade_efficiency"] = trade_eff_data
         data["waiver_efficiency"] = waiver_eff_data
+        data["luck"] = luck_data.get(rid, {})
+        data["all_luck"] = luck_data
         data["player_to_roster"] = player_to_roster
         data["league_players"] = league_players_list
         data["all_seasons"] = all_point_seasons

@@ -714,6 +714,7 @@ def calculate_draft_efficiency(
     ingestor: LeagueHistoryIngestor,
     matchup_data: dict[str, dict[int, list[dict]]],
     nfl_season: int | None = None,
+    projected_weekly: dict[tuple[str, int], dict[str, float]] | None = None,
 ) -> dict[int, list[dict]]:
     """Calculate draft efficiency stats per manager.
 
@@ -755,6 +756,8 @@ def calculate_draft_efficiency(
                     "actual_pts_any": 0.0,
                     "optimal_pts_drafter": 0.0,
                     "optimal_pts_any": 0.0,
+                    "projected_pts_any": 0.0,
+                    "projected_pts_starter": 0.0,
                 }
 
     if not drafted:
@@ -763,10 +766,13 @@ def calculate_draft_efficiency(
     # Also track optimal_pts_any and actual_pts_any for ALL rostered players (for RADP eligible pool)
     all_player_optimal: dict[str, float] = defaultdict(float)
     all_player_actual: dict[str, float] = defaultdict(float)
+    all_player_projected: dict[str, float] = defaultdict(float)  # projected UO
+    all_player_projected_starter: dict[str, float] = defaultdict(float)  # projected starter
 
     # 2a. First pass: collect weekly team data, track actuals & drafter-specific optimals
     weekly_team_data: list[tuple[list[dict], Any]] = []  # (teams_info, slots)
     player_weekly_pts: dict[str, dict[int, float]] = defaultdict(dict)  # pid -> {week_idx: pts}
+    player_projected_pts: dict[str, dict[int, float]] = defaultdict(dict)  # pid -> {week_idx: proj_pts}
     week_idx = 0
 
     for sd in ingestor.seasons:
@@ -782,6 +788,9 @@ def calculate_draft_efficiency(
             if week_total / week_teams < 50:
                 continue
 
+            # Get projected points for this week
+            week_proj = projected_weekly.get((season, week_num), {}) if projected_weekly else {}
+
             teams_info: list[dict] = []
 
             for m in matchups:
@@ -796,27 +805,41 @@ def calculate_draft_efficiency(
                 for pid in all_players:
                     player_positions[pid] = ingestor.player_position(pid)
 
-                # Compute optimal lineup
+                # Compute actual optimal lineup
                 opt_assign, _ = _solve_optimal_lineup_detailed(slots, pp, player_positions)
                 opt_pids = set(opt_assign.values())
                 actual_set = set(pid for pid in starters if pid != "0")
 
+                # Compute projected-optimal lineup (using projected pts to pick starters)
+                roster_proj = {pid: week_proj.get(pid, 0.0) for pid in all_players}
+                proj_opt_assign, _ = _solve_optimal_lineup_detailed(slots, roster_proj, player_positions)
+                proj_opt_pids = set(proj_opt_assign.values())
+
                 teams_info.append({
                     "rid": rid, "pp": pp, "player_positions": player_positions,
                     "all_players": set(all_players), "opt_pids": opt_pids,
+                    "proj_opt_pids": proj_opt_pids, "roster_proj": roster_proj,
                 })
 
-                # Track player weekly points
+                # Track player weekly points (actual and projected)
                 for pid in all_players:
                     pts = float(pp.get(pid, 0) or 0)
                     if pts > 0:
                         player_weekly_pts[pid][week_idx] = pts
+                    proj_val = week_proj.get(pid, 0.0)
+                    if proj_val > 0:
+                        player_projected_pts[pid][week_idx] = proj_val
 
                 # Track actual starter pts for all rostered players
                 for pid in all_players:
                     pts = float(pp.get(pid, 0) or 0)
                     if pid in actual_set and pts > 0:
                         all_player_actual[pid] += pts
+                    # Projected starter: projected pts for weeks actually started
+                    if pid in actual_set:
+                        proj_val = week_proj.get(pid, 0.0)
+                        if proj_val > 0:
+                            all_player_projected_starter[pid] += proj_val
 
                 for pid in all_players:
                     if pid not in drafted:
@@ -834,6 +857,11 @@ def calculate_draft_efficiency(
                     if pid in opt_pids and rid == d["drafter"]:
                         d["optimal_pts_drafter"] += pts
 
+                    # Projected starter pts for drafted players
+                    if pid in actual_set:
+                        proj_val = week_proj.get(pid, 0.0)
+                        d["projected_pts_starter"] += proj_val
+
             weekly_team_data.append((teams_info, slots))
             week_idx += 1
 
@@ -849,28 +877,48 @@ def calculate_draft_efficiency(
         is_drafted = pid in drafted
         for wi, (teams_info, slots) in enumerate(weekly_team_data):
             pts = player_weekly_pts.get(pid, {}).get(wi, 0.0)
-            if pts <= 0:
-                continue
-            total_credit = 0.0
+            proj_val = player_projected_pts.get(pid, {}).get(wi, 0.0)
             num_teams = len(teams_info)
-            for t in teams_info:
-                if pid in t["all_players"]:
-                    # Player is on this team — use cached optimal
-                    if pid in t["opt_pids"]:
-                        total_credit += pts
-                else:
-                    # Hypothetically insert player into this team and re-solve
-                    aug_pp = dict(t["pp"])
-                    aug_pp[pid] = pts
-                    aug_pos = dict(t["player_positions"])
-                    aug_pos[pid] = pos
-                    new_opt, _ = _solve_optimal_lineup_detailed(slots, aug_pp, aug_pos)
-                    if pid in set(new_opt.values()):
-                        total_credit += pts
-            avg_credit = total_credit / num_teams if num_teams > 0 else 0.0
-            if is_drafted:
-                drafted[pid]["optimal_pts_any"] += avg_credit
-            all_player_optimal[pid] += avg_credit
+
+            # Actual UO
+            if pts > 0:
+                total_credit = 0.0
+                for t in teams_info:
+                    if pid in t["all_players"]:
+                        if pid in t["opt_pids"]:
+                            total_credit += pts
+                    else:
+                        aug_pp = dict(t["pp"])
+                        aug_pp[pid] = pts
+                        aug_pos = dict(t["player_positions"])
+                        aug_pos[pid] = pos
+                        new_opt, _ = _solve_optimal_lineup_detailed(slots, aug_pp, aug_pos)
+                        if pid in set(new_opt.values()):
+                            total_credit += pts
+                avg_credit = total_credit / num_teams if num_teams > 0 else 0.0
+                if is_drafted:
+                    drafted[pid]["optimal_pts_any"] += avg_credit
+                all_player_optimal[pid] += avg_credit
+
+            # Projected UO: check if player makes projected-optimal lineup, credit projected pts
+            if proj_val > 0:
+                proj_credit = 0.0
+                for t in teams_info:
+                    if pid in t["all_players"]:
+                        if pid in t.get("proj_opt_pids", set()):
+                            proj_credit += proj_val
+                    else:
+                        aug_proj = dict(t.get("roster_proj", {}))
+                        aug_proj[pid] = proj_val
+                        aug_pos = dict(t["player_positions"])
+                        aug_pos[pid] = pos
+                        new_proj_opt, _ = _solve_optimal_lineup_detailed(slots, aug_proj, aug_pos)
+                        if pid in set(new_proj_opt.values()):
+                            proj_credit += proj_val
+                avg_proj_credit = proj_credit / num_teams if num_teams > 0 else 0.0
+                if is_drafted:
+                    drafted[pid]["projected_pts_any"] += avg_proj_credit
+                all_player_projected[pid] += avg_proj_credit
 
     # 3. Rank within draft classes by optimal_pts_any
     by_draft_year: dict[str, list[dict]] = defaultdict(list)
@@ -1204,6 +1252,130 @@ def calculate_draft_efficiency(
             if "pos_grade_starter" not in p:
                 p["pos_grade_starter"] = None
 
+    # 3d. Parallel RADP + grading pipeline using projected UO pts
+    for year, players in by_draft_year.items():
+        first_season = ingestor.seasons[0].season if ingestor.seasons else ""
+        cur_nfl = nfl_season or int(first_season) + len(ingestor.seasons) - 1
+        drafted_pids_this_year = {p["player_id"] for p in players}
+        player_db = ingestor.player_db
+        min_exp = cur_nfl - int(year)
+
+        eligible_pool_p: list[tuple[str, str, float, str]] = []
+        if year == first_season:
+            for pid, pinfo in player_db.items():
+                if pid in drafted_pids_this_year:
+                    continue
+                pos = pinfo.get("position", "")
+                ye = pinfo.get("years_exp")
+                if pos in ("QB", "RB", "WR", "TE") and ye is not None and ye >= min_exp:
+                    proj_val = all_player_projected.get(pid, 0.0)
+                    pname = pinfo.get("full_name") or f"{pinfo.get('first_name','')} {pinfo.get('last_name','')}".strip() or pid
+                    eligible_pool_p.append((pid, pname, proj_val, pos))
+        else:
+            target_exp = cur_nfl - int(year)
+            for pid, pinfo in player_db.items():
+                if pinfo.get("years_exp") == target_exp and pid not in drafted_pids_this_year:
+                    pos = pinfo.get("position", "")
+                    if pos in ("QB", "RB", "WR", "TE"):
+                        proj_val = all_player_projected.get(pid, 0.0)
+                        pname = pinfo.get("full_name") or f"{pinfo.get('first_name','')} {pinfo.get('last_name','')}".strip() or pid
+                        eligible_pool_p.append((pid, pname, proj_val, pos))
+        for p in players:
+            eligible_pool_p.append((p["player_id"], p["player_name"], p["projected_pts_any"], p["position"]))
+
+        pid_to_drafter = {p["player_id"]: p["drafter"] for p in players}
+        by_pick = sorted(players, key=lambda x: x["overall_pick"])
+
+        for i, p in enumerate(by_pick):
+            x_i = p["projected_pts_any"]
+            pid_i = p["player_id"]
+            drafted_before_pids = {bp["player_id"] for bp in by_pick[:i]}
+            excluded = drafted_before_pids | {pid_i}
+            alternatives = [(eid, ename, ev, epos) for eid, ename, ev, epos in eligible_pool_p if eid not in excluded]
+
+            n_alt = len(alternatives)
+            if n_alt == 0:
+                p["radp_proj"] = None
+                p["draft_percentile_proj"] = None
+                p["radp_pos_proj"] = None
+                continue
+
+            best_alt = max(alternatives, key=lambda x: x[2])
+            v_max = max(x_i, best_alt[2])
+
+            alt_vals = [a[2] for a in alternatives]
+            n_worse = sum(1 for v in alt_vals if x_i > v)
+            n_tied = sum(1 for v in alt_vals if x_i == v)
+            pct = (n_worse + 0.5 * n_tied) / n_alt
+            v_ratio = x_i / v_max if v_max > 0 else 0.0
+            radp = 100 * pct * v_ratio
+            p["draft_percentile_proj"] = round(pct, 4)
+            p["radp_proj"] = round(radp, 2)
+
+            pos_i = p["position"]
+            pos_alts = [a for a in alternatives if a[3] == pos_i]
+            n_pos = len(pos_alts)
+            if n_pos == 0:
+                p["radp_pos_proj"] = None
+            else:
+                pos_vals = [a[2] for a in pos_alts]
+                pos_vmax = max(x_i, max(pos_vals))
+                pos_nw = sum(1 for v in pos_vals if x_i > v)
+                pos_nt = sum(1 for v in pos_vals if x_i == v)
+                pos_pct = (pos_nw + 0.5 * pos_nt) / n_pos
+                pos_vr = x_i / pos_vmax if pos_vmax > 0 else 0.0
+                p["radp_pos_proj"] = round(100 * pos_pct * pos_vr, 2)
+
+        # Normalize projected grades
+        raw_scores_p = [p["radp_proj"] for p in players if p.get("radp_proj") is not None]
+        pct_scores_p = [p["draft_percentile_proj"] for p in players if p.get("draft_percentile_proj") is not None]
+        if not raw_scores_p:
+            for p in players:
+                p["draft_grade_proj"] = None
+                p["beat_rate_grade_proj"] = None
+                p["pos_grade_proj"] = None
+            continue
+        s_min_p = min(raw_scores_p)
+        s_max_p = max(raw_scores_p)
+        pct_min_p = min(pct_scores_p) if pct_scores_p else 0
+        pct_max_p = max(pct_scores_p) if pct_scores_p else 1
+        for p in players:
+            if p.get("radp_proj") is None:
+                p["draft_grade_proj"] = None
+                p["beat_rate_grade_proj"] = None
+            elif s_max_p == s_min_p:
+                p["draft_grade_proj"] = 50.0
+                p["beat_rate_grade_proj"] = 50.0
+            else:
+                p["draft_grade_proj"] = round(100 * (p["radp_proj"] - s_min_p) / (s_max_p - s_min_p), 1)
+                if pct_max_p == pct_min_p:
+                    p["beat_rate_grade_proj"] = 50.0
+                else:
+                    p["beat_rate_grade_proj"] = round(100 * (p["draft_percentile_proj"] - pct_min_p) / (pct_max_p - pct_min_p), 1)
+
+        by_pos_p: dict[str, list[dict]] = defaultdict(list)
+        for p in players:
+            if p.get("radp_pos_proj") is not None:
+                by_pos_p[p["position"]].append(p)
+        for pos, pos_players in by_pos_p.items():
+            pos_scores = [p["radp_pos_proj"] for p in pos_players]
+            ps_min = min(pos_scores)
+            ps_max = max(pos_scores)
+            for p in pos_players:
+                if ps_max == ps_min:
+                    p["pos_grade_proj"] = 50.0
+                else:
+                    p["pos_grade_proj"] = round(100 * (p["radp_pos_proj"] - ps_min) / (ps_max - ps_min), 1)
+        for p in players:
+            if "pos_grade_proj" not in p:
+                p["pos_grade_proj"] = None
+
+    # 3e. Projected class rank
+    for year, players in by_draft_year.items():
+        players.sort(key=lambda x: x["projected_pts_any"], reverse=True)
+        for rank, p in enumerate(players, 1):
+            p["draft_class_rank_proj"] = rank
+
     # 4. Group by drafter
     result: dict[int, list[dict]] = defaultdict(list)
     for d in drafted.values():
@@ -1222,6 +1394,7 @@ def calculate_trade_efficiency(
     engine,  # TradeTreeEngine
     ingestor: LeagueHistoryIngestor,
     matchup_data: dict[str, dict[int, list[dict]]],
+    projected_weekly: dict[tuple[str, int], dict[str, float]] | None = None,
 ) -> list[dict]:
     """Calculate trade efficiency for every trade in the league.
 
@@ -1240,6 +1413,8 @@ def calculate_trade_efficiency(
     weekly_team_data: list[tuple[list[dict], Any]] = []
     player_weekly_pts: dict[str, dict[int, float]] = defaultdict(dict)
     player_starter_weekly: dict[str, dict[int, float]] = defaultdict(dict)
+    player_proj_weekly: dict[str, dict[int, float]] = defaultdict(dict)
+    player_proj_starter_weekly: dict[str, dict[int, float]] = defaultdict(dict)
     wi = 0
 
     for sd in ingestor.seasons:
@@ -1254,6 +1429,8 @@ def calculate_trade_efficiency(
             week_teams = len(matchups) if matchups else 1
             if week_total / week_teams < 50:
                 continue
+
+            week_proj = projected_weekly.get((season, week_num), {}) if projected_weekly else {}
 
             week_meta.append((season, week_num))
             week_rosters: dict[int, set[str]] = {}
@@ -1272,11 +1449,17 @@ def calculate_trade_efficiency(
                 opt_assign, _ = _solve_optimal_lineup_detailed(slots, pp, player_positions)
                 opt_pids = set(opt_assign.values())
 
+                # Projected-optimal lineup
+                roster_proj = {pid: week_proj.get(pid, 0.0) for pid in all_players}
+                proj_opt_assign, _ = _solve_optimal_lineup_detailed(slots, roster_proj, player_positions)
+                proj_opt_pids = set(proj_opt_assign.values())
+
                 starters_set = set(pid for pid in (m.get("starters") or []) if pid != "0")
                 week_rosters[rid] = set(all_players)
                 teams_info.append({
                     "rid": rid, "pp": pp, "player_positions": player_positions,
                     "all_players": set(all_players), "opt_pids": opt_pids,
+                    "proj_opt_pids": proj_opt_pids, "roster_proj": roster_proj,
                 })
 
                 for pid in all_players:
@@ -1285,6 +1468,11 @@ def calculate_trade_efficiency(
                         player_weekly_pts[pid][wi] = pts
                         if pid in starters_set:
                             player_starter_weekly[pid][wi] = pts
+                    proj_val = week_proj.get(pid, 0.0)
+                    if proj_val > 0:
+                        player_proj_weekly[pid][wi] = proj_val
+                        if pid in starters_set:
+                            player_proj_starter_weekly[pid][wi] = proj_val
 
             roster_pids_weekly.append(week_rosters)
             weekly_team_data.append((teams_info, slots))
@@ -1379,31 +1567,53 @@ def calculate_trade_efficiency(
 
     # 3. Compute universal optimal per player per week (only for traded players)
     universal_opt: dict[str, dict[int, float]] = defaultdict(dict)
+    projected_opt: dict[str, dict[int, float]] = defaultdict(dict)
 
     for pid in traded_pids:
         pos = ingestor.player_position(pid)
         for w_i in range(total_weeks):
-            pts = player_weekly_pts.get(pid, {}).get(w_i, 0.0)
-            if pts <= 0:
-                continue
             teams_info, slots = weekly_team_data[w_i]
-            total_credit = 0.0
             num_teams = len(teams_info)
-            for t_info in teams_info:
-                if pid in t_info["all_players"]:
-                    if pid in t_info["opt_pids"]:
-                        total_credit += pts
-                else:
-                    aug_pp = dict(t_info["pp"])
-                    aug_pp[pid] = pts
-                    aug_pos = dict(t_info["player_positions"])
-                    aug_pos[pid] = pos
-                    new_opt, _ = _solve_optimal_lineup_detailed(slots, aug_pp, aug_pos)
-                    if pid in set(new_opt.values()):
-                        total_credit += pts
-            avg_credit = total_credit / num_teams if num_teams > 0 else 0.0
-            if avg_credit > 0:
-                universal_opt[pid][w_i] = avg_credit
+
+            # Actual UO
+            pts = player_weekly_pts.get(pid, {}).get(w_i, 0.0)
+            if pts > 0:
+                total_credit = 0.0
+                for t_info in teams_info:
+                    if pid in t_info["all_players"]:
+                        if pid in t_info["opt_pids"]:
+                            total_credit += pts
+                    else:
+                        aug_pp = dict(t_info["pp"])
+                        aug_pp[pid] = pts
+                        aug_pos = dict(t_info["player_positions"])
+                        aug_pos[pid] = pos
+                        new_opt, _ = _solve_optimal_lineup_detailed(slots, aug_pp, aug_pos)
+                        if pid in set(new_opt.values()):
+                            total_credit += pts
+                avg_credit = total_credit / num_teams if num_teams > 0 else 0.0
+                if avg_credit > 0:
+                    universal_opt[pid][w_i] = avg_credit
+
+            # Projected UO
+            proj_val = player_proj_weekly.get(pid, {}).get(w_i, 0.0)
+            if proj_val > 0:
+                proj_credit = 0.0
+                for t_info in teams_info:
+                    if pid in t_info["all_players"]:
+                        if pid in t_info.get("proj_opt_pids", set()):
+                            proj_credit += proj_val
+                    else:
+                        aug_proj = dict(t_info.get("roster_proj", {}))
+                        aug_proj[pid] = proj_val
+                        aug_pos = dict(t_info["player_positions"])
+                        aug_pos[pid] = pos
+                        new_proj_opt, _ = _solve_optimal_lineup_detailed(slots, aug_proj, aug_pos)
+                        if pid in set(new_proj_opt.values()):
+                            proj_credit += proj_val
+                avg_proj_credit = proj_credit / num_teams if num_teams > 0 else 0.0
+                if avg_proj_credit > 0:
+                    projected_opt[pid][w_i] = avg_proj_credit
 
     # 4. Map season+week to week index
     season_week_to_wi: dict[tuple[str, int], int] = {}
@@ -1877,3 +2087,398 @@ def calculate_waiver_efficiency(
     _assign_waiver_grades(results, "net_value_starter", "grade_starter")
 
     return results
+
+
+# ── projected points data builder ─────────────────────────────────────────
+
+def _calc_projected_pts(stats: dict, scoring_settings: dict, position: str) -> float:
+    """Calculate projected fantasy points from projected stat components and league scoring."""
+    pts = 0.0
+    for stat_key, value in stats.items():
+        if stat_key.startswith("pts_"):
+            continue  # skip pre-computed pts fields
+        multiplier = scoring_settings.get(stat_key, 0)
+        if multiplier:
+            pts += value * multiplier
+    # TE premium
+    if position == "TE":
+        te_bonus = scoring_settings.get("bonus_rec_te", 0)
+        pts += te_bonus * stats.get("rec", 0)
+    return pts
+
+
+def build_projected_weekly(
+    ingestor: LeagueHistoryIngestor,
+    matchup_data: dict[str, dict[int, list[dict]]],
+) -> dict[tuple[str, int], dict[str, float]]:
+    """Build a projected-points lookup keyed by (season, week_num) → {player_id: projected_pts}.
+
+    Uses each season's scoring_settings to compute projected points from Sleeper's
+    weekly projections endpoint. Returns the lookup for use by efficiency functions.
+    """
+    api = ingestor.api
+    result: dict[tuple[str, int], dict[str, float]] = {}
+
+    for sd in ingestor.seasons:
+        season = sd.season
+        league_info = sd.league_info
+        scoring_settings = league_info.get("scoring_settings", {})
+        weeks = matchup_data.get(season, {})
+
+        for week_num in sorted(weeks.keys()):
+            try:
+                proj_raw = api.get_projections(season, week_num)
+            except Exception:
+                proj_raw = []
+
+            proj_pts: dict[str, float] = {}
+            for p in (proj_raw if isinstance(proj_raw, list) else []):
+                pid = str(p.get("player_id", ""))
+                stats = p.get("stats") or {}
+                pos = (p.get("player") or {}).get("position", "")
+                if pid and stats:
+                    calc_pts = _calc_projected_pts(stats, scoring_settings, pos)
+                    if calc_pts == 0:
+                        calc_pts = stats.get("pts_half_ppr", 0) or 0
+                    proj_pts[pid] = calc_pts
+
+            result[(season, week_num)] = proj_pts
+
+    return result
+
+
+def calculate_luck(
+    ingestor: LeagueHistoryIngestor,
+    matchup_data: dict[str, dict[int, list[dict]]],
+    projected_weekly: dict[tuple[str, int], dict[str, float]] | None = None,
+) -> dict[int, dict]:
+    """Calculate luck metrics for each manager.
+
+    Returns: {roster_id: {
+        "all_time": {...luck stats...},
+        "per_season": {season: {...luck stats...}},
+        "player_luck": {player_id: {...}},  # per-player over/underperformance
+        "lineup_decisions": {...},  # non-optimal starts based on projections
+        "biggest_upsets": [...],  # biggest win/loss relative to projection
+    }}
+    """
+    api = ingestor.api
+    if projected_weekly is None:
+        projected_weekly = build_projected_weekly(ingestor, matchup_data)
+
+    def _empty_luck():
+        return {
+            "proj_wins": 0, "proj_losses": 0,
+            "actual_wins": 0, "actual_losses": 0,
+            "lucky_wins": 0, "unlucky_losses": 0,
+            "proj_optimal_better": 0, "proj_optimal_worse": 0,
+            "proj_optimal_pts_gained": 0.0, "proj_optimal_pts_lost": 0.0,
+            "total_actual_pts": 0.0, "total_projected_pts": 0.0,
+            "weeks_counted": 0,
+            "lineup_mistakes": 0,  # weeks where actual != proj-optimal
+        }
+
+    result: dict[int, dict] = {}
+    all_rids: set[int] = set()
+
+    # Per-player tracking: {pid: {actual_pts, projected_pts, weeks, name, position}}
+    player_luck_all: dict[int, dict[str, dict]] = defaultdict(lambda: defaultdict(
+        lambda: {"actual_pts": 0.0, "projected_pts": 0.0, "weeks": 0, "name": "", "position": ""}
+    ))
+    player_luck_season: dict[str, dict[int, dict[str, dict]]] = {}
+
+    # Per-manager lineup decisions: {rid: {pulled_out: {pid: [total, wrong]}, put_in: {pid: [total, wrong]}}}
+    lineup_decisions_all: dict[int, dict] = defaultdict(lambda: {
+        "pulled_out": defaultdict(lambda: [0, 0]),
+        "put_in": defaultdict(lambda: [0, 0]),
+        "total_mistakes": 0, "per_season": {}
+    })
+
+    # Biggest upsets: list of dicts
+    all_upsets: list[dict] = []
+
+    for sd in ingestor.seasons:
+        season = sd.season
+        league_info = sd.league_info
+        slots = _get_roster_positions(league_info)
+        scoring_settings = league_info.get("scoring_settings", {})
+        weeks = matchup_data.get(season, {})
+        league_id = sd.league_id
+
+        if not slots:
+            continue
+
+        season_luck: dict[int, dict] = defaultdict(_empty_luck)
+        player_luck_season[season] = defaultdict(lambda: defaultdict(
+            lambda: {"actual_pts": 0.0, "projected_pts": 0.0, "weeks": 0, "name": "", "position": ""}
+        ))
+        season_lineup_decisions: dict[int, dict] = defaultdict(lambda: {
+            "pulled_out": defaultdict(lambda: [0, 0]),
+            "put_in": defaultdict(lambda: [0, 0]),
+            "total_mistakes": 0
+        })
+
+        for week_num in sorted(weeks.keys()):
+            matchups = weeks[week_num]
+            if not matchups:
+                continue
+
+            # Get projections for this week from pre-built lookup
+            proj_pts = projected_weekly.get((season, week_num), {})
+
+            # Build per-team data for this week
+            team_data: dict[int, dict] = {}
+            matchup_groups: dict[int, list[int]] = defaultdict(list)
+
+            for m in matchups:
+                rid = m.get("roster_id")
+                if rid is None:
+                    continue
+                all_rids.add(rid)
+                mid = m.get("matchup_id")
+                if mid is not None:
+                    matchup_groups[mid].append(rid)
+
+                actual_starters = [pid for pid in (m.get("starters") or []) if pid and pid != "0"]
+                pp = m.get("players_points") or {}
+                all_players = m.get("players") or []
+                actual_total = float(m.get("points") or 0)
+
+                player_positions: dict[str, str] = {}
+                roster_proj_pts: dict[str, float] = {}
+                for pid in all_players:
+                    player_positions[pid] = ingestor.player_position(pid)
+                    if pid in proj_pts:
+                        roster_proj_pts[pid] = proj_pts[pid]
+                    else:
+                        roster_proj_pts[pid] = 0.0
+
+                # Projected-optimal lineup (using projected pts to decide, but actual pts for scoring)
+                proj_opt_assign, _ = _solve_optimal_lineup_detailed(slots, roster_proj_pts, player_positions)
+                proj_opt_pids = set(proj_opt_assign.values())
+
+                # Actual points from projected-optimal lineup
+                proj_opt_actual_pts = sum(float(pp.get(pid, 0) or 0) for pid in proj_opt_pids)
+
+                # Projected total for this team (sum of projected starters)
+                proj_total = sum(roster_proj_pts.get(pid, 0) for pid in actual_starters)
+
+                team_data[rid] = {
+                    "actual_total": actual_total,
+                    "proj_total": proj_total,
+                    "actual_starters": set(actual_starters),
+                    "proj_opt_pids": proj_opt_pids,
+                    "proj_opt_actual_pts": proj_opt_actual_pts,
+                    "pp": pp,
+                    "roster_proj_pts": roster_proj_pts,
+                    "player_positions": player_positions,
+                    "all_players": all_players,
+                }
+
+            # Process each team
+            for rid, td in team_data.items():
+                sl = season_luck[rid]
+                sl["weeks_counted"] += 1
+                sl["total_actual_pts"] += td["actual_total"]
+                sl["total_projected_pts"] += td["proj_total"]
+
+                # Projected-optimal vs actual lineup
+                diff = td["proj_opt_actual_pts"] - td["actual_total"]
+                if diff > 0.1:
+                    sl["proj_optimal_better"] += 1
+                    sl["proj_optimal_pts_gained"] += diff
+                elif diff < -0.1:
+                    sl["proj_optimal_worse"] += 1
+                    sl["proj_optimal_pts_lost"] += abs(diff)
+
+                # Lineup decision tracking
+                actual_set = td["actual_starters"]
+                proj_opt_set = td["proj_opt_pids"]
+                if actual_set != proj_opt_set:
+                    sl["lineup_mistakes"] += 1
+                    season_lineup_decisions[rid]["total_mistakes"] += 1
+                    lineup_decisions_all[rid]["total_mistakes"] += 1
+
+                    # Was deviation wrong? proj-optimal actual > actual lineup
+                    was_wrong = diff > 0.1  # diff = proj_opt_actual - actual
+
+                    pulled = actual_set - proj_opt_set
+                    added = proj_opt_set - actual_set
+                    for pid in pulled:
+                        season_lineup_decisions[rid]["pulled_out"][pid][0] += 1
+                        lineup_decisions_all[rid]["pulled_out"][pid][0] += 1
+                        if was_wrong:
+                            season_lineup_decisions[rid]["pulled_out"][pid][1] += 1
+                            lineup_decisions_all[rid]["pulled_out"][pid][1] += 1
+                    for pid in added:
+                        season_lineup_decisions[rid]["put_in"][pid][0] += 1
+                        lineup_decisions_all[rid]["put_in"][pid][0] += 1
+                        if was_wrong:
+                            season_lineup_decisions[rid]["put_in"][pid][1] += 1
+                            lineup_decisions_all[rid]["put_in"][pid][1] += 1
+
+                # Per-player actual vs projected
+                for pid in td["all_players"]:
+                    actual = float(td["pp"].get(pid, 0) or 0)
+                    projected = td["roster_proj_pts"].get(pid, 0)
+                    if actual == 0 and projected == 0:
+                        continue
+                    pname = ingestor.player_name(pid)
+                    pos = td["player_positions"].get(pid, "")
+
+                    pl_all = player_luck_all[rid][pid]
+                    pl_all["actual_pts"] += actual
+                    pl_all["projected_pts"] += projected
+                    pl_all["weeks"] += 1
+                    pl_all["name"] = pname
+                    pl_all["position"] = pos
+
+                    pl_s = player_luck_season[season][rid][pid]
+                    pl_s["actual_pts"] += actual
+                    pl_s["projected_pts"] += projected
+                    pl_s["weeks"] += 1
+                    pl_s["name"] = pname
+                    pl_s["position"] = pos
+
+            # Process matchups for projected wins/losses
+            for mid, rids in matchup_groups.items():
+                if len(rids) != 2:
+                    continue
+                r1, r2 = rids
+                if r1 not in team_data or r2 not in team_data:
+                    continue
+
+                a1 = team_data[r1]["actual_total"]
+                a2 = team_data[r2]["actual_total"]
+                p1 = team_data[r1]["proj_total"]
+                p2 = team_data[r2]["proj_total"]
+
+                # Actual result
+                if a1 > a2:
+                    season_luck[r1]["actual_wins"] += 1
+                    season_luck[r2]["actual_losses"] += 1
+                elif a2 > a1:
+                    season_luck[r2]["actual_wins"] += 1
+                    season_luck[r1]["actual_losses"] += 1
+
+                # Projected result
+                if p1 > p2:
+                    season_luck[r1]["proj_wins"] += 1
+                    season_luck[r2]["proj_losses"] += 1
+                elif p2 > p1:
+                    season_luck[r2]["proj_wins"] += 1
+                    season_luck[r1]["proj_losses"] += 1
+
+                # Lucky wins / unlucky losses
+                actual_winner = r1 if a1 > a2 else (r2 if a2 > a1 else None)
+                proj_winner = r1 if p1 > p2 else (r2 if p2 > p1 else None)
+
+                if actual_winner and proj_winner and actual_winner != proj_winner:
+                    season_luck[actual_winner]["lucky_wins"] += 1
+                    loser = r2 if actual_winner == r1 else r1
+                    season_luck[loser]["unlucky_losses"] += 1
+
+                # Track upsets
+                if actual_winner and proj_winner and actual_winner != proj_winner:
+                    margin = abs(a1 - a2)
+                    proj_margin = abs(p1 - p2)
+                    all_upsets.append({
+                        "season": season, "week": week_num,
+                        "winner": actual_winner, "loser": r2 if actual_winner == r1 else r1,
+                        "actual_margin": round(margin, 1),
+                        "proj_margin": round(proj_margin, 1),
+                        "proj_diff": round(margin + proj_margin, 1),
+                    })
+
+        # Store per-season lineup decisions
+        for rid in all_rids:
+            if rid in season_lineup_decisions:
+                lineup_decisions_all[rid]["per_season"][season] = dict(season_lineup_decisions[rid])
+
+        # Accumulate into per-manager results
+        for rid in all_rids:
+            if rid not in result:
+                result[rid] = {
+                    "all_time": _empty_luck(),
+                    "per_season": {},
+                    "player_luck_all": {},
+                    "player_luck_season": {},
+                    "lineup_decisions": {},
+                    "biggest_upsets": [],
+                }
+            at = result[rid]["all_time"]
+            sl = season_luck.get(rid, _empty_luck())
+            for k in at:
+                if isinstance(at[k], (int, float)):
+                    at[k] += sl.get(k, 0)
+            result[rid]["per_season"][season] = dict(sl)
+
+    # Finalize per-manager data
+    all_upsets.sort(key=lambda x: x["proj_diff"], reverse=True)
+
+    for rid in all_rids:
+        if rid not in result:
+            continue
+        r = result[rid]
+
+        # Player luck (all-time)
+        pl_list = []
+        for pid, stats in player_luck_all.get(rid, {}).items():
+            if stats["weeks"] > 0:
+                diff = stats["actual_pts"] - stats["projected_pts"]
+                pl_list.append({
+                    "player_id": pid,
+                    "name": stats["name"],
+                    "position": stats["position"],
+                    "actual_pts": round(stats["actual_pts"], 1),
+                    "projected_pts": round(stats["projected_pts"], 1),
+                    "diff": round(diff, 1),
+                    "weeks": stats["weeks"],
+                    "avg_diff": round(diff / stats["weeks"], 2),
+                })
+        pl_list.sort(key=lambda x: x["diff"])
+        r["player_luck_all"] = pl_list
+
+        # Player luck per season
+        r["player_luck_season"] = {}
+        for s in player_luck_season:
+            pl_s_list = []
+            for pid, stats in player_luck_season[s].get(rid, {}).items():
+                if stats["weeks"] > 0:
+                    diff = stats["actual_pts"] - stats["projected_pts"]
+                    pl_s_list.append({
+                        "player_id": pid,
+                        "name": stats["name"],
+                        "position": stats["position"],
+                        "actual_pts": round(stats["actual_pts"], 1),
+                        "projected_pts": round(stats["projected_pts"], 1),
+                        "diff": round(diff, 1),
+                        "weeks": stats["weeks"],
+                        "avg_diff": round(diff / stats["weeks"], 2),
+                    })
+            pl_s_list.sort(key=lambda x: x["diff"])
+            r["player_luck_season"][s] = pl_s_list
+
+        # Lineup decisions
+        ld = lineup_decisions_all.get(rid, {})
+        pulled_sorted = sorted(ld.get("pulled_out", {}).items(), key=lambda x: x[1][0], reverse=True)
+        put_in_sorted = sorted(ld.get("put_in", {}).items(), key=lambda x: x[1][0], reverse=True)
+        r["lineup_decisions"] = {
+            "total_mistakes": ld.get("total_mistakes", 0),
+            "most_pulled": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in pulled_sorted[:10]],
+            "most_put_in": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in put_in_sorted[:10]],
+            "per_season": {},
+        }
+        for s, sld in ld.get("per_season", {}).items():
+            sp = sorted(sld.get("pulled_out", {}).items(), key=lambda x: x[1][0], reverse=True)
+            si = sorted(sld.get("put_in", {}).items(), key=lambda x: x[1][0], reverse=True)
+            r["lineup_decisions"]["per_season"][s] = {
+                "total_mistakes": sld.get("total_mistakes", 0),
+                "most_pulled": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in sp[:10]],
+                "most_put_in": [(ingestor.player_name(pid), tw[0], tw[1]) for pid, tw in si[:10]],
+            }
+
+        # Biggest upsets involving this manager
+        r["biggest_upsets"] = [u for u in all_upsets if u["winner"] == rid or u["loser"] == rid][:10]
+
+    return result

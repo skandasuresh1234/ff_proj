@@ -118,6 +118,19 @@ class SleeperAPI:
         return self._get(url, ("draft_traded_picks", draft_id), force=force)
 
     # ------------------------------------------------------------------
+    # Projections
+    # ------------------------------------------------------------------
+
+    def get_projections(self, season: str, week: int, force: bool = False) -> list[dict[str, Any]]:
+        """Fetch weekly player projections for a given season and week.
+
+        Uses the undocumented projections endpoint (no /v1 prefix).
+        Returns a list of player projection objects with 'player_id', 'stats', etc.
+        """
+        url = f"https://api.sleeper.app/projections/nfl/{season}/{week}?season_type=regular"
+        return self._get(url, ("projections", season, str(week)), force=force)
+
+    # ------------------------------------------------------------------
     # Player database
     # ------------------------------------------------------------------
 
