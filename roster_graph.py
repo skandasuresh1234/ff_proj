@@ -1319,22 +1319,29 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         grade_sort_p = f"{grade_p:.1f}" if grade_p is not None else "-1"
         pgrade_str_p = f"{pos_grade_p:.1f}" if pos_grade_p is not None else "N/A"
         pgrade_sort_p = f"{pos_grade_p:.1f}" if pos_grade_p is not None else "-1"
-        biggest_miss = dp.get("biggest_miss")
-        miss_gap = dp.get("miss_gap", 0)
-        miss_slot = dp.get("miss_slot", "")
-        if biggest_miss is None:
-            miss_cell = '<td><span class="diff-positive">Best Pick</span></td>'
-        else:
-            slot_tag = f' <span class="draft-gone">@ {html_mod.escape(miss_slot)}</span>' if miss_slot else ''
-            miss_cell = f'<td>{html_mod.escape(biggest_miss)}{slot_tag} <span class="miss-gap" data-gap="{miss_gap:.1f}">(-{miss_gap:,.1f})</span></td>'
-        biggest_miss_pos = dp.get("biggest_miss_pos")
-        miss_gap_pos = dp.get("miss_gap_pos", 0)
-        miss_slot_pos = dp.get("miss_slot_pos", "")
-        if biggest_miss_pos is None:
-            miss_pos_cell = '<td><span class="diff-positive">Best Pick</span></td>'
-        else:
-            slot_tag_p = f' <span class="draft-gone">@ {html_mod.escape(miss_slot_pos)}</span>' if miss_slot_pos else ''
-            miss_pos_cell = f'<td>{html_mod.escape(biggest_miss_pos)}{slot_tag_p} <span class="miss-gap" data-gap="{miss_gap_pos:.1f}">(-{miss_gap_pos:,.1f})</span></td>'
+        def _miss_span(bm, mg, ms):
+            if bm is None:
+                return '<span class="diff-positive">Best Pick</span>'
+            slot_t = f' <span class="draft-gone">@ {html_mod.escape(ms)}</span>' if ms else ''
+            return f'{html_mod.escape(bm)}{slot_t} <span class="miss-gap">(-{mg:,.1f})</span>'
+        # Overall miss — 4 mode spans inside dual-mode divs
+        mg_uo = dp.get("miss_gap", 0); mg_st = dp.get("miss_gap_starter", 0)
+        mg_puo = dp.get("miss_gap_proj", 0); mg_pst = mg_puo
+        miss_cell = (f'<td data-sort="{mg_uo:.1f}" data-uo-sort="{mg_uo:.1f}" data-starter-sort="{mg_st:.1f}" data-proj-uo-sort="{mg_puo:.1f}" data-proj-starter-sort="{mg_pst:.1f}">'
+                     f'<span class="dual-uo">{_miss_span(dp.get("biggest_miss"), mg_uo, dp.get("miss_slot", ""))}</span>'
+                     f'<span class="dual-starter" style="display:none">{_miss_span(dp.get("biggest_miss_starter"), mg_st, dp.get("miss_slot_starter", ""))}</span>'
+                     f'<span class="dual-proj-uo" style="display:none">{_miss_span(dp.get("biggest_miss_proj"), mg_puo, dp.get("miss_slot_proj", ""))}</span>'
+                     f'<span class="dual-proj-starter" style="display:none">{_miss_span(dp.get("biggest_miss_proj"), mg_pst, dp.get("miss_slot_proj", ""))}</span>'
+                     f'</td>')
+        # Position miss — 4 mode spans
+        mgp_uo = dp.get("miss_gap_pos", 0); mgp_st = dp.get("miss_gap_pos_starter", 0)
+        mgp_puo = dp.get("miss_gap_pos_proj", 0); mgp_pst = mgp_puo
+        miss_pos_cell = (f'<td data-sort="{mgp_uo:.1f}" data-uo-sort="{mgp_uo:.1f}" data-starter-sort="{mgp_st:.1f}" data-proj-uo-sort="{mgp_puo:.1f}" data-proj-starter-sort="{mgp_pst:.1f}">'
+                         f'<span class="dual-uo">{_miss_span(dp.get("biggest_miss_pos"), mgp_uo, dp.get("miss_slot_pos", ""))}</span>'
+                         f'<span class="dual-starter" style="display:none">{_miss_span(dp.get("biggest_miss_pos_starter"), mgp_st, dp.get("miss_slot_pos_starter", ""))}</span>'
+                         f'<span class="dual-proj-uo" style="display:none">{_miss_span(dp.get("biggest_miss_pos_proj"), mgp_puo, dp.get("miss_slot_pos_proj", ""))}</span>'
+                         f'<span class="dual-proj-starter" style="display:none">{_miss_span(dp.get("biggest_miss_pos_proj"), mgp_pst, dp.get("miss_slot_pos_proj", ""))}</span>'
+                         f'</td>')
         # Current team indicator for manager column
         drafter_rid = context_rid if context_rid is not None else dp.get("drafter")
         cur_rid = player_to_roster.get(pid)
@@ -3493,6 +3500,16 @@ function _applyDualMode() {{
       if (sortVal !== null) el.setAttribute('data-sort', sortVal);
     }}
   }});
+  // Toggle inline dual-mode spans (e.g. inside draft table miss cells) and update sort
+  document.querySelectorAll('td > span.dual-uo, td > span.dual-starter, td > span.dual-proj-uo, td > span.dual-proj-starter').forEach(function(sp) {{
+    var show = sp.classList.contains('dual-' + key);
+    sp.style.display = show ? '' : 'none';
+    if (show) {{
+      var td = sp.parentElement;
+      var sv = td.getAttribute('data-' + key + '-sort');
+      if (sv !== null) td.setAttribute('data-sort', sv);
+    }}
+  }});
   // Toggle dual tbody/div in stats panels (respects median/mean state)
   document.querySelectorAll('.dual-tbody').forEach(function(tb) {{
     var isUo = tb.classList.contains('dual-uo');
@@ -3825,18 +3842,24 @@ function _fmtAgo(ts) {{
   return new Date(ts * 1000).toLocaleDateString();
 }}
 var _syncPoll = null;
+var _syncStart = 0;
+function _syncElapsed() {{
+  var secs = Math.floor((Date.now() - _syncStart) / 1000);
+  return secs < 60 ? secs + 's' : Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
+}}
 function doSync() {{
   var btn = document.getElementById('syncBtn');
   var status = document.getElementById('syncStatus');
   btn.disabled = true;
   btn.classList.add('syncing');
-  status.textContent = 'Syncing...';
+  _syncStart = Date.now();
+  status.textContent = 'Syncing... (usually ~1 min)';
   status.classList.remove('error');
   fetch('/api/sync', {{ method: 'POST' }}).then(function(r) {{ return r.json(); }}).then(function(d) {{
     if (!d.ok) {{ status.textContent = d.message; btn.disabled = false; btn.classList.remove('syncing'); return; }}
     _syncPoll = setInterval(function() {{
       fetch('/api/sync-status').then(function(r) {{ return r.json(); }}).then(function(s) {{
-        if (s.running) {{ status.textContent = 'Syncing...'; return; }}
+        if (s.running) {{ status.textContent = 'Syncing... ' + _syncElapsed(); return; }}
         clearInterval(_syncPoll);
         btn.disabled = false;
         btn.classList.remove('syncing');
@@ -3935,18 +3958,24 @@ function _fmtAgo(ts) {{
   return new Date(ts * 1000).toLocaleDateString();
 }}
 var _syncPoll = null;
+var _syncStart = 0;
+function _syncElapsed() {{
+  var secs = Math.floor((Date.now() - _syncStart) / 1000);
+  return secs < 60 ? secs + 's' : Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
+}}
 function doSync() {{
   var btn = document.getElementById('syncBtn');
   var status = document.getElementById('syncStatus');
   btn.disabled = true;
   btn.classList.add('syncing');
-  status.textContent = 'Syncing...';
+  _syncStart = Date.now();
+  status.textContent = 'Syncing... (usually ~1 min)';
   status.classList.remove('error');
   fetch('/api/sync', {{ method: 'POST' }}).then(function(r) {{ return r.json(); }}).then(function(d) {{
     if (!d.ok) {{ status.textContent = d.message; btn.disabled = false; btn.classList.remove('syncing'); return; }}
     _syncPoll = setInterval(function() {{
       fetch('/api/sync-status').then(function(r) {{ return r.json(); }}).then(function(s) {{
-        if (s.running) {{ status.textContent = 'Syncing...'; return; }}
+        if (s.running) {{ status.textContent = 'Syncing... ' + _syncElapsed(); return; }}
         clearInterval(_syncPoll);
         btn.disabled = false;
         btn.classList.remove('syncing');

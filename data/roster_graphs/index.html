@@ -54,18 +54,24 @@ function _fmtAgo(ts) {
   return new Date(ts * 1000).toLocaleDateString();
 }
 var _syncPoll = null;
+var _syncStart = 0;
+function _syncElapsed() {
+  var secs = Math.floor((Date.now() - _syncStart) / 1000);
+  return secs < 60 ? secs + 's' : Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
+}
 function doSync() {
   var btn = document.getElementById('syncBtn');
   var status = document.getElementById('syncStatus');
   btn.disabled = true;
   btn.classList.add('syncing');
-  status.textContent = 'Syncing...';
+  _syncStart = Date.now();
+  status.textContent = 'Syncing... (usually ~1 min)';
   status.classList.remove('error');
   fetch('/api/sync', { method: 'POST' }).then(function(r) { return r.json(); }).then(function(d) {
     if (!d.ok) { status.textContent = d.message; btn.disabled = false; btn.classList.remove('syncing'); return; }
     _syncPoll = setInterval(function() {
       fetch('/api/sync-status').then(function(r) { return r.json(); }).then(function(s) {
-        if (s.running) { status.textContent = 'Syncing...'; return; }
+        if (s.running) { status.textContent = 'Syncing... ' + _syncElapsed(); return; }
         clearInterval(_syncPoll);
         btn.disabled = false;
         btn.classList.remove('syncing');

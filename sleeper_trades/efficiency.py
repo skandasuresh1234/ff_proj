@@ -1213,6 +1213,10 @@ def calculate_draft_efficiency(
                 p["radp_pos_starter"] = None
                 p["miss_gap_starter"] = 0.0
                 p["miss_gap_pos_starter"] = 0.0
+                p["biggest_miss_starter"] = None
+                p["miss_slot_starter"] = ""
+                p["biggest_miss_pos_starter"] = None
+                p["miss_slot_pos_starter"] = ""
                 continue
 
             best_alt = max(alternatives, key=lambda x: x[2])
@@ -1229,6 +1233,8 @@ def calculate_draft_efficiency(
                 best_miss = mc
                 break
             p["miss_gap_starter"] = round(best_miss[2] - x_i, 1) if best_miss else 0.0
+            p["biggest_miss_starter"] = best_miss[1] if best_miss else None
+            p["miss_slot_starter"] = pid_to_slot.get(best_miss[0], "Undrafted") if best_miss else ""
 
             alt_vals = [a[2] for a in alternatives]
             n_worse = sum(1 for v in alt_vals if x_i > v)
@@ -1263,6 +1269,8 @@ def calculate_draft_efficiency(
                     best_pos_miss = mc
                     break
                 p["miss_gap_pos_starter"] = round(best_pos_miss[2] - x_i, 1) if best_pos_miss else 0.0
+                p["biggest_miss_pos_starter"] = best_pos_miss[1] if best_pos_miss else None
+                p["miss_slot_pos_starter"] = pid_to_slot.get(best_pos_miss[0], "Undrafted") if best_pos_miss else ""
 
         # Normalize starter grades
         raw_scores_s = [p["radp_starter"] for p in players if p.get("radp_starter") is not None]
@@ -1356,6 +1364,10 @@ def calculate_draft_efficiency(
                 p["radp_pos_proj"] = None
                 p["miss_gap_proj"] = 0.0
                 p["miss_gap_pos_proj"] = 0.0
+                p["biggest_miss_proj"] = None
+                p["miss_slot_proj"] = ""
+                p["biggest_miss_pos_proj"] = None
+                p["miss_slot_pos_proj"] = ""
                 continue
 
             best_alt = max(alternatives, key=lambda x: x[2])
@@ -1372,6 +1384,8 @@ def calculate_draft_efficiency(
                 best_miss = mc
                 break
             p["miss_gap_proj"] = round(best_miss[2] - x_i, 1) if best_miss else 0.0
+            p["biggest_miss_proj"] = best_miss[1] if best_miss else None
+            p["miss_slot_proj"] = pid_to_slot.get(best_miss[0], "Undrafted") if best_miss else ""
 
             alt_vals = [a[2] for a in alternatives]
             n_worse = sum(1 for v in alt_vals if x_i > v)
@@ -1406,6 +1420,8 @@ def calculate_draft_efficiency(
                     best_pos_miss = mc
                     break
                 p["miss_gap_pos_proj"] = round(best_pos_miss[2] - x_i, 1) if best_pos_miss else 0.0
+                p["biggest_miss_pos_proj"] = best_pos_miss[1] if best_pos_miss else None
+                p["miss_slot_pos_proj"] = pid_to_slot.get(best_pos_miss[0], "Undrafted") if best_pos_miss else ""
 
         # Normalize projected grades
         raw_scores_p = [p["radp_proj"] for p in players if p.get("radp_proj") is not None]
