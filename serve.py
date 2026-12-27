@@ -77,10 +77,20 @@ async def lifespan(application: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 
+SYNC_COOLDOWN = 3600  # seconds (1 hour)
+
+
 @app.post("/api/sync")
 async def trigger_sync():
     if _sync_status["running"]:
         return JSONResponse({"ok": False, "message": "Sync already running"}, status_code=409)
+    last = _sync_status.get("last_sync")
+    if last and (time.time() - last) < SYNC_COOLDOWN:
+        mins_left = int((SYNC_COOLDOWN - (time.time() - last)) / 60)
+        return JSONResponse(
+            {"ok": False, "message": f"Synced recently — wait ~{mins_left}m"},
+            status_code=429,
+        )
     t = threading.Thread(target=_run_sync, daemon=True)
     t.start()
     return {"ok": True, "message": "Sync started"}

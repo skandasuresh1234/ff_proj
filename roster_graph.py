@@ -2657,7 +2657,7 @@ RADP = {radp_display}. Grade (min-max normalized) = <strong>{grade:.1f}</strong>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>{franchise} — Roster Assembly</title>
+<title>{franchise} — Fantasy Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
@@ -2933,12 +2933,30 @@ RADP = {radp_display}. Grade (min-max normalized) = <strong>{grade:.1f}</strong>
   .trade-group-cont td:first-child {{ color: transparent; font-size: 0; }}
   .draft-table td {{ white-space: normal; }}
   .scoring-toggle {{ position: fixed; top: 10px; right: 20px; z-index: 1000;
-                     display: flex; background: #1a1a2e; border-radius: 8px;
-                     overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }}
-  .scoring-toggle span {{ padding: 6px 14px; font-size: 12px; font-weight: 600;
-                          cursor: pointer; color: #aaa; transition: all 0.2s; white-space: nowrap; }}
-  .scoring-toggle span.active {{ background: #4A90D9; color: #fff; }}
-  .scoring-toggle span:hover:not(.active) {{ color: #fff; }}
+                     display: flex; align-items: center; gap: 6px;
+                     background: #1a1a2e; border-radius: 10px;
+                     padding: 4px 6px; box-shadow: 0 2px 12px rgba(0,0,0,0.35); }}
+  .toggle-group {{ display: flex; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; }}
+  .toggle-group span {{ padding: 5px 12px; font-size: 11px; font-weight: 600;
+                        cursor: pointer; color: rgba(255,255,255,0.5); transition: all 0.2s; white-space: nowrap; letter-spacing: 0.3px; }}
+  .toggle-group span.active {{ background: #4A90D9; color: #fff; border-radius: 5px; }}
+  .toggle-group span:hover:not(.active) {{ color: rgba(255,255,255,0.85); }}
+  .toggle-divider {{ width: 1px; height: 20px; background: rgba(255,255,255,0.15); }}
+  .help-btn {{ background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.6);
+              width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-size: 12px; font-weight: 700;
+              display: flex; align-items: center; justify-content: center; transition: all 0.2s; padding: 0; }}
+  .help-btn:hover {{ color: #fff; border-color: rgba(255,255,255,0.5); }}
+  .help-modal-overlay {{ display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000;
+                         align-items: center; justify-content: center; }}
+  .help-modal-overlay.active {{ display: flex; }}
+  .help-modal {{ background: #fff; border-radius: 12px; padding: 28px 32px; max-width: 540px; width: 90%;
+                box-shadow: 0 8px 30px rgba(0,0,0,0.25); position: relative; font-size: 13px; line-height: 1.6; }}
+  .help-modal h3 {{ margin: 0 0 16px; font-size: 17px; }}
+  .help-modal .mode-label {{ font-weight: 700; color: #4A90D9; }}
+  .help-modal .mode-desc {{ margin: 0 0 12px; padding-left: 4px; }}
+  .help-modal .close-btn {{ position: absolute; top: 12px; right: 16px; background: none; border: none;
+                            font-size: 20px; cursor: pointer; color: #888; }}
+  .help-modal .close-btn:hover {{ color: #333; }}
   .sync-widget {{ position: absolute; top: 50%; right: 20px; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; }}
   .sync-btn {{ background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff;
                padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
@@ -2955,15 +2973,32 @@ RADP = {radp_display}. Grade (min-max normalized) = <strong>{grade:.1f}</strong>
 </head>
 <body>
 <div class="scoring-toggle" id="scoringToggle">
-  <span class="active" onclick="setScoring('uo')">Universal Optimal</span>
-  <span onclick="setScoring('starter')">Starter Pts</span>
-  <span style="border-left:2px solid #333;margin:0 2px;"></span>
-  <span class="active" onclick="setSource('actual')">Actual</span>
-  <span onclick="setSource('proj')">Projected</span>
+  <div class="toggle-group" id="scoringGroup">
+    <span class="active" onclick="setScoring('uo')">UO</span>
+    <span onclick="setScoring('starter')">Starter</span>
+  </div>
+  <div class="toggle-divider"></div>
+  <div class="toggle-group" id="sourceGroup">
+    <span class="active" onclick="setSource('actual')">Actual</span>
+    <span onclick="setSource('proj')">Projected</span>
+  </div>
+  <div class="toggle-divider"></div>
+  <button class="help-btn" onclick="document.getElementById('helpModal').classList.add('active')" title="What do these modes mean?">?</button>
+</div>
+<div class="help-modal-overlay" id="helpModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="help-modal">
+    <button class="close-btn" onclick="document.getElementById('helpModal').classList.remove('active')">&times;</button>
+    <h3>Scoring Modes</h3>
+    <p class="mode-desc"><span class="mode-label">Universal Optimal (UO)</span> &mdash; Credits each player with the points they would earn if placed into the best possible lineup slot across all teams. Measures raw player value regardless of your roster construction.</p>
+    <p class="mode-desc"><span class="mode-label">Starter</span> &mdash; Only counts points when the player was actually in your starting lineup. Reflects real-world production that counted toward your record.</p>
+    <h3>Source Modes</h3>
+    <p class="mode-desc"><span class="mode-label">Actual</span> &mdash; Uses real, scored fantasy points from completed games.</p>
+    <p class="mode-desc"><span class="mode-label">Projected</span> &mdash; Uses pre-game projected points. Shows what <em>should</em> have happened based on projections, useful for evaluating process over results.</p>
+  </div>
 </div>
 <div class="header">
     <h1>{franchise}</h1>
-    <div class="meta">Roster Assembly — {n_current} currently rostered players, {n_former} former ({total} all-time)</div>
+    <div class="meta">{n_current} rostered · {n_former} former · {len(draft_players)} draft picks · {len(my_trades)} trades · {len(my_waivers)} waiver adds</div>
     <div class="sync-widget">
       <button class="sync-btn" id="syncBtn" onclick="doSync()" title="Pull latest data from Sleeper and regenerate all pages">
         <span class="sync-icon" id="syncIcon">&#x21bb;</span> Sync
@@ -2983,7 +3018,7 @@ RADP = {radp_display}. Grade (min-max normalized) = <strong>{grade:.1f}</strong>
   <span class="page-tab" onclick="switchPage('draft-efficiency')">Draft Efficiency</span>
   <span class="page-tab" onclick="switchPage('trade-efficiency')">Trade Efficiency</span>
   <span class="page-tab" onclick="switchPage('waiver-efficiency')">Waiver Efficiency</span>
-  <span class="page-tab" onclick="switchPage('luck')">Luck</span>
+  <span class="page-tab" onclick="switchPage('luck')">Projected vs Actual</span>
 </div>
 <div id="page-roster-history" class="page-section active">
 <div class="page-title">Roster History</div>
@@ -3425,11 +3460,14 @@ function setSource(src) {{
 function _applyDualMode() {{
   var key = _dualKey();
   // Toggle button active state
-  var btns = document.querySelectorAll('.scoring-toggle span');
-  btns.forEach(function(b) {{ b.classList.remove('active'); }});
+  var scoringBtns = document.querySelectorAll('#scoringGroup span');
+  scoringBtns.forEach(function(b) {{ b.classList.remove('active'); }});
+  var sourceBtns = document.querySelectorAll('#sourceGroup span');
+  sourceBtns.forEach(function(b) {{ b.classList.remove('active'); }});
+  var btns = document.querySelectorAll('.toggle-group span');
   btns.forEach(function(b) {{
-    if ((currentScoringMode === 'uo' && b.textContent.indexOf('Universal') >= 0) ||
-        (currentScoringMode === 'starter' && b.textContent.indexOf('Starter') >= 0) ||
+    if ((currentScoringMode === 'uo' && b.textContent === 'UO') ||
+        (currentScoringMode === 'starter' && b.textContent === 'Starter') ||
         (currentSourceMode === 'actual' && b.textContent === 'Actual') ||
         (currentSourceMode === 'proj' && b.textContent === 'Projected'))
       b.classList.add('active');
@@ -3855,7 +3893,7 @@ def render_index(franchises: dict[int, Any], output_dir: str) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Roster Assembly Graphs</title>
+<title>Fantasy League Dashboard</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
          max-width: 700px; margin: 40px auto; padding: 0 20px; color: #333; }}
@@ -3876,14 +3914,14 @@ def render_index(franchises: dict[int, Any], output_dir: str) -> str:
 </style>
 </head>
 <body>
-<h1>Roster Assembly Graphs</h1>
+<h1>Fantasy League Dashboard</h1>
 <div class="sync-row">
   <button class="sync-btn" id="syncBtn" onclick="doSync()" title="Pull latest data from Sleeper and regenerate all pages">
     <span class="sync-icon" id="syncIcon">&#x21bb;</span> Sync
   </button>
   <span class="sync-status" id="syncStatus"></span>
 </div>
-<p>Click a manager to see how their current roster was assembled.</p>
+<p>Roster history, lineup efficiency, draft grades, trade &amp; waiver analysis, and projected vs actual breakdowns for each manager.</p>
 <ul>
 {links}
 </ul>

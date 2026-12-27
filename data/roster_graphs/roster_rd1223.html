@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>rd1223 — Roster Assembly</title>
+<title>rd1223 — Fantasy Dashboard</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
@@ -278,12 +278,30 @@
   .trade-group-cont td:first-child { color: transparent; font-size: 0; }
   .draft-table td { white-space: normal; }
   .scoring-toggle { position: fixed; top: 10px; right: 20px; z-index: 1000;
-                     display: flex; background: #1a1a2e; border-radius: 8px;
-                     overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
-  .scoring-toggle span { padding: 6px 14px; font-size: 12px; font-weight: 600;
-                          cursor: pointer; color: #aaa; transition: all 0.2s; white-space: nowrap; }
-  .scoring-toggle span.active { background: #4A90D9; color: #fff; }
-  .scoring-toggle span:hover:not(.active) { color: #fff; }
+                     display: flex; align-items: center; gap: 6px;
+                     background: #1a1a2e; border-radius: 10px;
+                     padding: 4px 6px; box-shadow: 0 2px 12px rgba(0,0,0,0.35); }
+  .toggle-group { display: flex; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; }
+  .toggle-group span { padding: 5px 12px; font-size: 11px; font-weight: 600;
+                        cursor: pointer; color: rgba(255,255,255,0.5); transition: all 0.2s; white-space: nowrap; letter-spacing: 0.3px; }
+  .toggle-group span.active { background: #4A90D9; color: #fff; border-radius: 5px; }
+  .toggle-group span:hover:not(.active) { color: rgba(255,255,255,0.85); }
+  .toggle-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.15); }
+  .help-btn { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.6);
+              width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-size: 12px; font-weight: 700;
+              display: flex; align-items: center; justify-content: center; transition: all 0.2s; padding: 0; }
+  .help-btn:hover { color: #fff; border-color: rgba(255,255,255,0.5); }
+  .help-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000;
+                         align-items: center; justify-content: center; }
+  .help-modal-overlay.active { display: flex; }
+  .help-modal { background: #fff; border-radius: 12px; padding: 28px 32px; max-width: 540px; width: 90%;
+                box-shadow: 0 8px 30px rgba(0,0,0,0.25); position: relative; font-size: 13px; line-height: 1.6; }
+  .help-modal h3 { margin: 0 0 16px; font-size: 17px; }
+  .help-modal .mode-label { font-weight: 700; color: #4A90D9; }
+  .help-modal .mode-desc { margin: 0 0 12px; padding-left: 4px; }
+  .help-modal .close-btn { position: absolute; top: 12px; right: 16px; background: none; border: none;
+                            font-size: 20px; cursor: pointer; color: #888; }
+  .help-modal .close-btn:hover { color: #333; }
   .sync-widget { position: absolute; top: 50%; right: 20px; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; }
   .sync-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff;
                padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
@@ -300,15 +318,32 @@
 </head>
 <body>
 <div class="scoring-toggle" id="scoringToggle">
-  <span class="active" onclick="setScoring('uo')">Universal Optimal</span>
-  <span onclick="setScoring('starter')">Starter Pts</span>
-  <span style="border-left:2px solid #333;margin:0 2px;"></span>
-  <span class="active" onclick="setSource('actual')">Actual</span>
-  <span onclick="setSource('proj')">Projected</span>
+  <div class="toggle-group" id="scoringGroup">
+    <span class="active" onclick="setScoring('uo')">UO</span>
+    <span onclick="setScoring('starter')">Starter</span>
+  </div>
+  <div class="toggle-divider"></div>
+  <div class="toggle-group" id="sourceGroup">
+    <span class="active" onclick="setSource('actual')">Actual</span>
+    <span onclick="setSource('proj')">Projected</span>
+  </div>
+  <div class="toggle-divider"></div>
+  <button class="help-btn" onclick="document.getElementById('helpModal').classList.add('active')" title="What do these modes mean?">?</button>
+</div>
+<div class="help-modal-overlay" id="helpModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="help-modal">
+    <button class="close-btn" onclick="document.getElementById('helpModal').classList.remove('active')">&times;</button>
+    <h3>Scoring Modes</h3>
+    <p class="mode-desc"><span class="mode-label">Universal Optimal (UO)</span> &mdash; Credits each player with the points they would earn if placed into the best possible lineup slot across all teams. Measures raw player value regardless of your roster construction.</p>
+    <p class="mode-desc"><span class="mode-label">Starter</span> &mdash; Only counts points when the player was actually in your starting lineup. Reflects real-world production that counted toward your record.</p>
+    <h3>Source Modes</h3>
+    <p class="mode-desc"><span class="mode-label">Actual</span> &mdash; Uses real, scored fantasy points from completed games.</p>
+    <p class="mode-desc"><span class="mode-label">Projected</span> &mdash; Uses pre-game projected points. Shows what <em>should</em> have happened based on projections, useful for evaluating process over results.</p>
+  </div>
 </div>
 <div class="header">
     <h1>rd1223</h1>
-    <div class="meta">Roster Assembly — 33 currently rostered players, 108 former (141 all-time)</div>
+    <div class="meta">33 rostered · 108 former · 36 draft picks · 22 trades · 170 waiver adds</div>
     <div class="sync-widget">
       <button class="sync-btn" id="syncBtn" onclick="doSync()" title="Pull latest data from Sleeper and regenerate all pages">
         <span class="sync-icon" id="syncIcon">&#x21bb;</span> Sync
@@ -328,7 +363,7 @@
   <span class="page-tab" onclick="switchPage('draft-efficiency')">Draft Efficiency</span>
   <span class="page-tab" onclick="switchPage('trade-efficiency')">Trade Efficiency</span>
   <span class="page-tab" onclick="switchPage('waiver-efficiency')">Waiver Efficiency</span>
-  <span class="page-tab" onclick="switchPage('luck')">Luck</span>
+  <span class="page-tab" onclick="switchPage('luck')">Projected vs Actual</span>
 </div>
 <div id="page-roster-history" class="page-section active">
 <div class="page-title">Roster History</div>
@@ -73924,11 +73959,11 @@
               <div class="mistakes-cols">
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Benched</h4>
-                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Joe Burrow</span><span class="mistake-stat">5 wks · +51.1 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Dak Prescott</span><span class="mistake-stat">1 wks · +24.7 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Jaylen Warren</span><span class="mistake-stat">3 wks · +33.8 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Jamaal Williams</span><span class="mistake-stat">2 wks · +33.3 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Marquise Brown</span><span class="mistake-stat">6 wks · +80.7 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Gabe Davis</span><span class="mistake-stat">7 wks · +61.1 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">Darren Waller</span><span class="mistake-stat">4 wks · +37.1 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">David Njoku</span><span class="mistake-stat">1 wks · +9.0 pts left on table</span></div></div>
+                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Joe Burrow</span><span class="mistake-stat">5 wks · +51.1 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Dak Prescott</span><span class="mistake-stat">1 wks · +24.7 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Jaylen Warren</span><span class="mistake-stat">3 wks · +33.8 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Jamaal Williams</span><span class="mistake-stat">2 wks · +33.3 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Marquise Brown</span><span class="mistake-stat">6 wks · +74.5 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Gabe Davis</span><span class="mistake-stat">7 wks · +67.5 pts left on table · <span class="diff-negative">1 game lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">Darren Waller</span><span class="mistake-stat">4 wks · +37.1 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">David Njoku</span><span class="mistake-stat">1 wks · +7.5 pts left on table</span></div></div>
                 </div>
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Started</h4>
-                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Joshua Dobbs</span><span class="mistake-stat">3 wks · +39.1 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Joe Burrow</span><span class="mistake-stat">1 wks · +24.7 pts would have gained</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Jaylen Warren</span><span class="mistake-stat">4 wks · +41.9 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Emari Demercado</span><span class="mistake-stat">3 wks · +27.1 pts would have gained</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Noah Brown</span><span class="mistake-stat">3 wks · +55.7 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Zay Jones</span><span class="mistake-stat">4 wks · +37.7 pts would have gained · <span class="diff-negative">1 game lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">David Njoku</span><span class="mistake-stat">3 wks · +21.4 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Luke Musgrave</span><span class="mistake-stat">1 wks · +7.8 pts would have gained</span></div></div>
+                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Joshua Dobbs</span><span class="mistake-stat">3 wks · +39.1 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Joe Burrow</span><span class="mistake-stat">1 wks · +24.7 pts would have gained</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Jaylen Warren</span><span class="mistake-stat">4 wks · +41.9 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Tyjae Spears</span><span class="mistake-stat">3 wks · +26.1 pts would have gained</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">Noah Brown</span><span class="mistake-stat">3 wks · +55.7 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Zay Jones</span><span class="mistake-stat">4 wks · +37.7 pts would have gained · <span class="diff-negative">1 game lost</span></span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">David Njoku</span><span class="mistake-stat">3 wks · +21.4 pts would have gained</span></div><div class="mistake-player"><span class="mistake-name">Luke Musgrave</span><span class="mistake-stat">1 wks · +7.8 pts would have gained</span></div></div>
                 </div>
               </div>
             </div>
@@ -74065,7 +74100,7 @@
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Benched</h4>
                   <div class="mistakes-desc">Top 2 per position</div>
-                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Joe Burrow</span><span class="mistake-stat">12 wks · +113.0 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Kyler Murray</span><span class="mistake-stat">10 wks · +85.6 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Jaylen Warren</span><span class="mistake-stat">15 wks · +144.4 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Travis Etienne Jr.</span><span class="mistake-stat">12 wks · +135.2 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">DeVonta Smith</span><span class="mistake-stat">13 wks · +116.1 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Ja'Marr Chase</span><span class="mistake-stat">11 wks · +88.5 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">David Njoku</span><span class="mistake-stat">10 wks · +94.2 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Darren Waller</span><span class="mistake-stat">4 wks · +37.1 pts left on table</span></div></div>
+                  <div class="mistake-pos-group"><span class="pos-tag pos-qb">QB</span><div class="mistake-player"><span class="mistake-name">Joe Burrow</span><span class="mistake-stat">12 wks · +113.0 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Kyler Murray</span><span class="mistake-stat">10 wks · +85.6 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-rb">RB</span><div class="mistake-player"><span class="mistake-name">Jaylen Warren</span><span class="mistake-stat">15 wks · +144.4 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Travis Etienne Jr.</span><span class="mistake-stat">12 wks · +135.2 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-wr">WR</span><div class="mistake-player"><span class="mistake-name">DeVonta Smith</span><span class="mistake-stat">13 wks · +116.8 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Ja'Marr Chase</span><span class="mistake-stat">11 wks · +88.5 pts left on table</span></div></div><div class="mistake-pos-group"><span class="pos-tag pos-te">TE</span><div class="mistake-player"><span class="mistake-name">David Njoku</span><span class="mistake-stat">10 wks · +92.7 pts left on table</span></div><div class="mistake-player"><span class="mistake-name">Darren Waller</span><span class="mistake-stat">4 wks · +37.1 pts left on table</span></div></div>
                 </div>
                 <div class="mistakes-col-inline">
                   <h4>Should Have Been Started</h4>
@@ -74085,11 +74120,11 @@
 <table class="draft-table"><thead><tr><th>Player</th><th>Games Lost</th><th>Weeks</th><th>Pts Gap</th></tr></thead>
 <tbody><tr class="loss-toggle" style="cursor:pointer;" title="Click to see weeks"><td><span class="pos-tag pos-rb">RB</span> Derrick Henry</td><td>2</td><td>9</td><td>+119.2</td></tr>
 <tr class="loss-detail-row" style="display:none;"><td colspan="4" style="padding:4px 12px 8px 32px;font-size:11px;color:#888;">Weeks: 2025 W5, 2026 W14</td></tr>
-<tr class="loss-toggle" style="cursor:pointer;" title="Click to see weeks"><td><span class="pos-tag pos-wr">WR</span> Gabe Davis</td><td>1</td><td>7</td><td>+61.1</td></tr>
+<tr class="loss-toggle" style="cursor:pointer;" title="Click to see weeks"><td><span class="pos-tag pos-wr">WR</span> Gabe Davis</td><td>1</td><td>7</td><td>+67.5</td></tr>
 <tr class="loss-detail-row" style="display:none;"><td colspan="4" style="padding:4px 12px 8px 32px;font-size:11px;color:#888;">Weeks: 2023 W14</td></tr>
 <tr class="loss-toggle" style="cursor:pointer;" title="Click to see weeks"><td><span class="pos-tag pos-qb">QB</span> Joe Milton</td><td>1</td><td>2</td><td>+21.8</td></tr>
 <tr class="loss-detail-row" style="display:none;"><td colspan="4" style="padding:4px 12px 8px 32px;font-size:11px;color:#888;">Weeks: 2026 W14</td></tr>
-<tr class="loss-toggle" style="cursor:pointer;" title="Click to see weeks"><td><span class="pos-tag pos-wr">WR</span> Noah Brown</td><td>1</td><td>2</td><td>+14.9</td></tr>
+<tr class="loss-toggle" style="cursor:pointer;" title="Click to see weeks"><td><span class="pos-tag pos-wr">WR</span> Noah Brown</td><td>1</td><td>2</td><td>+14.8</td></tr>
 <tr class="loss-detail-row" style="display:none;"><td colspan="4" style="padding:4px 12px 8px 32px;font-size:11px;color:#888;">Weeks: 2023 W14</td></tr>
 </tbody></table></div><div class="loss-contrib-panel">
 <h4>Missed Starters</h4>
@@ -78415,7 +78450,7 @@ RADP = 0.0. Grade (min-max normalized) = <strong>0.0</strong>.</p>
   <div class="luck-lineup-panel">
     <h4>Most Benched (Proj Said Start)</h4>
     <table class="draft-table"><thead><tr>
-        <th>Player</th><th>Times</th><th>Cost You <span class="info-icon">&#9432;<span class="info-tip">Number of games where deviating from the projected sit/start decision flipped the win/loss outcome.</span></span></th></tr></thead><tbody><tr><td>David Njoku</td><td>4</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Tyler Boyd</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Jaylen Warren</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Ja'Marr Chase</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Durham Smythe</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Joe Burrow</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Darren Waller</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Noah Brown</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Greg Dortch</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Jake Browning</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr></tbody></table>
+        <th>Player</th><th>Times</th><th>Cost You <span class="info-icon">&#9432;<span class="info-tip">Number of games where deviating from the projected sit/start decision flipped the win/loss outcome.</span></span></th></tr></thead><tbody><tr><td>David Njoku</td><td>4</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Tyler Boyd</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Jaylen Warren</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Ja'Marr Chase</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Durham Smythe</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Joe Burrow</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Noah Brown</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Darren Waller</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Greg Dortch</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Zay Jones</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr></tbody></table>
   </div>
   <div class="luck-lineup-panel">
     <h4>Most Over-Started (Proj Said Bench)</h4>
@@ -78665,7 +78700,7 @@ RADP = 0.0. Grade (min-max normalized) = <strong>0.0</strong>.</p>
   <div class="luck-lineup-panel">
     <h4>Most Benched (Proj Said Start)</h4>
     <table class="draft-table"><thead><tr>
-        <th>Player</th><th>Times</th><th>Cost You <span class="info-icon">&#9432;<span class="info-tip">Number of games where deviating from the projected sit/start decision flipped the win/loss outcome.</span></span></th></tr></thead><tbody><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Colby Parkinson</td><td>5</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W8</td></tr><tr><td>Gabe Davis</td><td>4</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Jaylen Warren</td><td>3</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Tyrone Tracy Jr.</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Will Dissly</td><td>2</td><td style="color:#c0392b;font-weight:700;">2</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W8, 2024 W13</td></tr><tr><td>Jeremy McNichols</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Travis Etienne Jr.</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Adonai Mitchell</td><td>1</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W13</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Kyle Pitts Sr.</td><td>1</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W13</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Kareem Hunt</td><td>1</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W13</td></tr></tbody></table>
+        <th>Player</th><th>Times</th><th>Cost You <span class="info-icon">&#9432;<span class="info-tip">Number of games where deviating from the projected sit/start decision flipped the win/loss outcome.</span></span></th></tr></thead><tbody><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Colby Parkinson</td><td>5</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W8</td></tr><tr><td>Gabe Davis</td><td>4</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Jaylen Warren</td><td>3</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Tyrone Tracy Jr.</td><td>2</td><td style="color:#888;font-weight:700;">0</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Will Dissly</td><td>2</td><td style="color:#c0392b;font-weight:700;">2</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W8, 2024 W13</td></tr><tr><td>Jeremy McNichols</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr><td>Travis Etienne Jr.</td><td>1</td><td style="color:#888;font-weight:700;">0</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Kyle Pitts Sr.</td><td>1</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W13</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Kareem Hunt</td><td>1</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W13</td></tr><tr class="loss-toggle" style="cursor:pointer;" title="Click to see swung games"><td>Adonai Mitchell</td><td>1</td><td style="color:#c0392b;font-weight:700;">1</td></tr><tr class="loss-detail-row" style="display:none;"><td colspan="3" style="font-size:11px;color:#666;padding:4px 12px;">Swung games: 2024 W13</td></tr></tbody></table>
   </div>
   <div class="luck-lineup-panel">
     <h4>Most Over-Started (Proj Said Bench)</h4>
@@ -79706,11 +79741,14 @@ function setSource(src) {
 function _applyDualMode() {
   var key = _dualKey();
   // Toggle button active state
-  var btns = document.querySelectorAll('.scoring-toggle span');
-  btns.forEach(function(b) { b.classList.remove('active'); });
+  var scoringBtns = document.querySelectorAll('#scoringGroup span');
+  scoringBtns.forEach(function(b) { b.classList.remove('active'); });
+  var sourceBtns = document.querySelectorAll('#sourceGroup span');
+  sourceBtns.forEach(function(b) { b.classList.remove('active'); });
+  var btns = document.querySelectorAll('.toggle-group span');
   btns.forEach(function(b) {
-    if ((currentScoringMode === 'uo' && b.textContent.indexOf('Universal') >= 0) ||
-        (currentScoringMode === 'starter' && b.textContent.indexOf('Starter') >= 0) ||
+    if ((currentScoringMode === 'uo' && b.textContent === 'UO') ||
+        (currentScoringMode === 'starter' && b.textContent === 'Starter') ||
         (currentSourceMode === 'actual' && b.textContent === 'Actual') ||
         (currentSourceMode === 'proj' && b.textContent === 'Projected'))
       b.classList.add('active');
