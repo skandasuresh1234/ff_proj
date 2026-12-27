@@ -1467,11 +1467,165 @@ def calculate_draft_efficiency(
             if "pos_grade_proj" not in p:
                 p["pos_grade_proj"] = None
 
-    # 3e. Projected class rank
+    # 3e. Parallel RADP + grading pipeline using projected starter pts
+    for year, players in by_draft_year.items():
+        first_season = ingestor.seasons[0].season if ingestor.seasons else ""
+        cur_nfl = nfl_season or int(first_season) + len(ingestor.seasons) - 1
+        drafted_pids_this_year = {p["player_id"] for p in players}
+        player_db = ingestor.player_db
+        min_exp = cur_nfl - int(year)
+
+        eligible_pool_ps: list[tuple[str, str, float, str]] = []
+        if year == first_season:
+            for pid, pinfo in player_db.items():
+                if pid in drafted_pids_this_year:
+                    continue
+                pos = pinfo.get("position", "")
+                ye = pinfo.get("years_exp")
+                if pos in ("QB", "RB", "WR", "TE") and ye is not None and ye >= min_exp:
+                    proj_val = all_player_projected_starter.get(pid, 0.0)
+                    pname = pinfo.get("full_name") or f"{pinfo.get('first_name','')} {pinfo.get('last_name','')}".strip() or pid
+                    eligible_pool_ps.append((pid, pname, proj_val, pos))
+        else:
+            target_exp = cur_nfl - int(year)
+            for pid, pinfo in player_db.items():
+                if pinfo.get("years_exp") == target_exp and pid not in drafted_pids_this_year:
+                    pos = pinfo.get("position", "")
+                    if pos in ("QB", "RB", "WR", "TE"):
+                        proj_val = all_player_projected_starter.get(pid, 0.0)
+                        pname = pinfo.get("full_name") or f"{pinfo.get('first_name','')} {pinfo.get('last_name','')}".strip() or pid
+                        eligible_pool_ps.append((pid, pname, proj_val, pos))
+        for p in players:
+            eligible_pool_ps.append((p["player_id"], p["player_name"], p["projected_pts_starter"], p["position"]))
+
+        pid_to_drafter = {p["player_id"]: p["drafter"] for p in players}
+        by_pick = sorted(players, key=lambda x: x["overall_pick"])
+
+        for i, p in enumerate(by_pick):
+            x_i = p["projected_pts_starter"]
+            pid_i = p["player_id"]
+            drafted_before_pids = {bp["player_id"] for bp in by_pick[:i]}
+            excluded = drafted_before_pids | {pid_i}
+            alternatives = [(eid, ename, ev, epos) for eid, ename, ev, epos in eligible_pool_ps if eid not in excluded]
+
+            n_alt = len(alternatives)
+            if n_alt == 0:
+                p["radp_proj_starter"] = None
+                p["draft_percentile_proj_starter"] = None
+                p["radp_pos_proj_starter"] = None
+                p["miss_gap_proj_starter"] = 0.0
+                p["miss_gap_pos_proj_starter"] = 0.0
+                p["biggest_miss_proj_starter"] = None
+                p["miss_slot_proj_starter"] = ""
+                p["biggest_miss_pos_proj_starter"] = None
+                p["miss_slot_pos_proj_starter"] = ""
+                continue
+
+            best_alt = max(alternatives, key=lambda x: x[2])
+            v_max = max(x_i, best_alt[2])
+
+            drafter_rid = p["drafter"]
+            miss_candidates = sorted(alternatives, key=lambda x: x[2], reverse=True)
+            best_miss = None
+            for mc in miss_candidates:
+                if mc[2] <= x_i:
+                    break
+                if pid_to_drafter.get(mc[0]) == drafter_rid:
+                    continue
+                best_miss = mc
+                break
+            p["miss_gap_proj_starter"] = round(best_miss[2] - x_i, 1) if best_miss else 0.0
+            p["biggest_miss_proj_starter"] = best_miss[1] if best_miss else None
+            p["miss_slot_proj_starter"] = pid_to_slot.get(best_miss[0], "Undrafted") if best_miss else ""
+
+            alt_vals = [a[2] for a in alternatives]
+            n_worse = sum(1 for v in alt_vals if x_i > v)
+            n_tied = sum(1 for v in alt_vals if x_i == v)
+            pct = (n_worse + 0.5 * n_tied) / n_alt
+            v_ratio = x_i / v_max if v_max > 0 else 0.0
+            radp = 100 * pct * v_ratio
+            p["draft_percentile_proj_starter"] = round(pct, 4)
+            p["radp_proj_starter"] = round(radp, 2)
+
+            pos_i = p["position"]
+            pos_alts = [a for a in alternatives if a[3] == pos_i]
+            n_pos = len(pos_alts)
+            if n_pos == 0:
+                p["radp_pos_proj_starter"] = None
+                p["miss_gap_pos_proj_starter"] = 0.0
+            else:
+                pos_vals = [a[2] for a in pos_alts]
+                pos_vmax = max(x_i, max(pos_vals))
+                pos_nw = sum(1 for v in pos_vals if x_i > v)
+                pos_nt = sum(1 for v in pos_vals if x_i == v)
+                pos_pct = (pos_nw + 0.5 * pos_nt) / n_pos
+                pos_vr = x_i / pos_vmax if pos_vmax > 0 else 0.0
+                p["radp_pos_proj_starter"] = round(100 * pos_pct * pos_vr, 2)
+                pos_miss_candidates = sorted(pos_alts, key=lambda x: x[2], reverse=True)
+                best_pos_miss = None
+                for mc in pos_miss_candidates:
+                    if mc[2] <= x_i:
+                        break
+                    if pid_to_drafter.get(mc[0]) == drafter_rid:
+                        continue
+                    best_pos_miss = mc
+                    break
+                p["miss_gap_pos_proj_starter"] = round(best_pos_miss[2] - x_i, 1) if best_pos_miss else 0.0
+                p["biggest_miss_pos_proj_starter"] = best_pos_miss[1] if best_pos_miss else None
+                p["miss_slot_pos_proj_starter"] = pid_to_slot.get(best_pos_miss[0], "Undrafted") if best_pos_miss else ""
+
+        # Normalize projected starter grades
+        raw_scores_ps = [p["radp_proj_starter"] for p in players if p.get("radp_proj_starter") is not None]
+        pct_scores_ps = [p["draft_percentile_proj_starter"] for p in players if p.get("draft_percentile_proj_starter") is not None]
+        if not raw_scores_ps:
+            for p in players:
+                p["draft_grade_proj_starter"] = None
+                p["beat_rate_grade_proj_starter"] = None
+                p["pos_grade_proj_starter"] = None
+            continue
+        s_min_ps = min(raw_scores_ps)
+        s_max_ps = max(raw_scores_ps)
+        pct_min_ps = min(pct_scores_ps) if pct_scores_ps else 0
+        pct_max_ps = max(pct_scores_ps) if pct_scores_ps else 1
+        for p in players:
+            if p.get("radp_proj_starter") is None:
+                p["draft_grade_proj_starter"] = None
+                p["beat_rate_grade_proj_starter"] = None
+            elif s_max_ps == s_min_ps:
+                p["draft_grade_proj_starter"] = 50.0
+                p["beat_rate_grade_proj_starter"] = 50.0
+            else:
+                p["draft_grade_proj_starter"] = round(100 * (p["radp_proj_starter"] - s_min_ps) / (s_max_ps - s_min_ps), 1)
+                if pct_max_ps == pct_min_ps:
+                    p["beat_rate_grade_proj_starter"] = 50.0
+                else:
+                    p["beat_rate_grade_proj_starter"] = round(100 * (p["draft_percentile_proj_starter"] - pct_min_ps) / (pct_max_ps - pct_min_ps), 1)
+
+        by_pos_ps: dict[str, list[dict]] = defaultdict(list)
+        for p in players:
+            if p.get("radp_pos_proj_starter") is not None:
+                by_pos_ps[p["position"]].append(p)
+        for pos, pos_players in by_pos_ps.items():
+            pos_scores = [p["radp_pos_proj_starter"] for p in pos_players]
+            ps_min = min(pos_scores)
+            ps_max = max(pos_scores)
+            for p in pos_players:
+                if ps_max == ps_min:
+                    p["pos_grade_proj_starter"] = 50.0
+                else:
+                    p["pos_grade_proj_starter"] = round(100 * (p["radp_pos_proj_starter"] - ps_min) / (ps_max - ps_min), 1)
+        for p in players:
+            if "pos_grade_proj_starter" not in p:
+                p["pos_grade_proj_starter"] = None
+
+    # 3f. Projected class ranks
     for year, players in by_draft_year.items():
         players.sort(key=lambda x: x["projected_pts_any"], reverse=True)
         for rank, p in enumerate(players, 1):
             p["draft_class_rank_proj"] = rank
+        players.sort(key=lambda x: x["projected_pts_starter"], reverse=True)
+        for rank, p in enumerate(players, 1):
+            p["draft_class_rank_proj_starter"] = rank
 
     # 4. Group by drafter
     result: dict[int, list[dict]] = defaultdict(list)

@@ -1253,6 +1253,7 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         rank = dp.get("draft_class_rank", 0)
         rank_s = dp.get("draft_class_rank_starter", 0)
         rank_p = dp.get("draft_class_rank_proj", 0)
+        rank_ps = dp.get("draft_class_rank_proj_starter", 0)
         cls_size = dp.get("draft_class_size", 0)
         pos_rank = dp.get("pos_class_rank", 0)
         pos_rank_s = dp.get("pos_class_rank_starter", 0)
@@ -1267,10 +1268,14 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         grade_s = dp.get("draft_grade_starter")
         beat_rate_s = dp.get("beat_rate_grade_starter")
         pos_grade_s = dp.get("pos_grade_starter")
-        # Projected grades
+        # Projected UO grades
         grade_p = dp.get("draft_grade_proj")
         beat_rate_p = dp.get("beat_rate_grade_proj")
         pos_grade_p = dp.get("pos_grade_proj")
+        # Projected Starter grades
+        grade_ps = dp.get("draft_grade_proj_starter")
+        beat_rate_ps = dp.get("beat_rate_grade_proj_starter")
+        pos_grade_ps = dp.get("pos_grade_proj_starter")
         proj_any = dp.get("projected_pts_any", 0)
         proj_starter = dp.get("projected_pts_starter", 0)
         if beat_rate is None:
@@ -1312,13 +1317,20 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                           f"Position Grade: min-max normalized → {pos_grade:.1f}")
         pgrade_str_s = f"{pos_grade_s:.1f}" if pos_grade_s is not None else "N/A"
         pgrade_sort_s = f"{pos_grade_s:.1f}" if pos_grade_s is not None else "-1"
-        # Projected mode strings (proj-uo uses projected grades, proj-starter reuses proj grades)
+        # Projected UO mode strings
         br_str_p = f"{beat_rate_p:.1f}" if beat_rate_p is not None else "N/A"
         br_sort_p = f"{beat_rate_p:.1f}" if beat_rate_p is not None else "-1"
         grade_str_p = f"{grade_p:.1f}" if grade_p is not None else "N/A"
         grade_sort_p = f"{grade_p:.1f}" if grade_p is not None else "-1"
         pgrade_str_p = f"{pos_grade_p:.1f}" if pos_grade_p is not None else "N/A"
         pgrade_sort_p = f"{pos_grade_p:.1f}" if pos_grade_p is not None else "-1"
+        # Projected Starter mode strings
+        br_str_ps = f"{beat_rate_ps:.1f}" if beat_rate_ps is not None else "N/A"
+        br_sort_ps = f"{beat_rate_ps:.1f}" if beat_rate_ps is not None else "-1"
+        grade_str_ps = f"{grade_ps:.1f}" if grade_ps is not None else "N/A"
+        grade_sort_ps = f"{grade_ps:.1f}" if grade_ps is not None else "-1"
+        pgrade_str_ps = f"{pos_grade_ps:.1f}" if pos_grade_ps is not None else "N/A"
+        pgrade_sort_ps = f"{pos_grade_ps:.1f}" if pos_grade_ps is not None else "-1"
         def _miss_span(bm, mg, ms):
             if bm is None:
                 return '<span class="diff-positive">Best Pick</span>'
@@ -1326,21 +1338,21 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             return f'{html_mod.escape(bm)}{slot_t} <span class="miss-gap">(-{mg:,.1f})</span>'
         # Overall miss — 4 mode spans inside dual-mode divs
         mg_uo = dp.get("miss_gap", 0); mg_st = dp.get("miss_gap_starter", 0)
-        mg_puo = dp.get("miss_gap_proj", 0); mg_pst = mg_puo
+        mg_puo = dp.get("miss_gap_proj", 0); mg_pst = dp.get("miss_gap_proj_starter", 0)
         miss_cell = (f'<td data-sort="{mg_uo:.1f}" data-uo-sort="{mg_uo:.1f}" data-starter-sort="{mg_st:.1f}" data-proj-uo-sort="{mg_puo:.1f}" data-proj-starter-sort="{mg_pst:.1f}">'
                      f'<span class="dual-uo">{_miss_span(dp.get("biggest_miss"), mg_uo, dp.get("miss_slot", ""))}</span>'
                      f'<span class="dual-starter" style="display:none">{_miss_span(dp.get("biggest_miss_starter"), mg_st, dp.get("miss_slot_starter", ""))}</span>'
                      f'<span class="dual-proj-uo" style="display:none">{_miss_span(dp.get("biggest_miss_proj"), mg_puo, dp.get("miss_slot_proj", ""))}</span>'
-                     f'<span class="dual-proj-starter" style="display:none">{_miss_span(dp.get("biggest_miss_proj"), mg_pst, dp.get("miss_slot_proj", ""))}</span>'
+                     f'<span class="dual-proj-starter" style="display:none">{_miss_span(dp.get("biggest_miss_proj_starter"), mg_pst, dp.get("miss_slot_proj_starter", ""))}</span>'
                      f'</td>')
         # Position miss — 4 mode spans
         mgp_uo = dp.get("miss_gap_pos", 0); mgp_st = dp.get("miss_gap_pos_starter", 0)
-        mgp_puo = dp.get("miss_gap_pos_proj", 0); mgp_pst = mgp_puo
+        mgp_puo = dp.get("miss_gap_pos_proj", 0); mgp_pst = dp.get("miss_gap_pos_proj_starter", 0)
         miss_pos_cell = (f'<td data-sort="{mgp_uo:.1f}" data-uo-sort="{mgp_uo:.1f}" data-starter-sort="{mgp_st:.1f}" data-proj-uo-sort="{mgp_puo:.1f}" data-proj-starter-sort="{mgp_pst:.1f}">'
                          f'<span class="dual-uo">{_miss_span(dp.get("biggest_miss_pos"), mgp_uo, dp.get("miss_slot_pos", ""))}</span>'
                          f'<span class="dual-starter" style="display:none">{_miss_span(dp.get("biggest_miss_pos_starter"), mgp_st, dp.get("miss_slot_pos_starter", ""))}</span>'
                          f'<span class="dual-proj-uo" style="display:none">{_miss_span(dp.get("biggest_miss_pos_proj"), mgp_puo, dp.get("miss_slot_pos_proj", ""))}</span>'
-                         f'<span class="dual-proj-starter" style="display:none">{_miss_span(dp.get("biggest_miss_pos_proj"), mgp_pst, dp.get("miss_slot_pos_proj", ""))}</span>'
+                         f'<span class="dual-proj-starter" style="display:none">{_miss_span(dp.get("biggest_miss_pos_proj_starter"), mgp_pst, dp.get("miss_slot_pos_proj_starter", ""))}</span>'
                          f'</td>')
         # Current team indicator for manager column
         drafter_rid = context_rid if context_rid is not None else dp.get("drafter")
@@ -1376,12 +1388,12 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                 f'data-rank="{rank}" data-grade="{grade_sort}">'
                 f'<td><span class="pos-tag {pos_cls}">{pos}</span> {pname}</td>'
                 f'<td data-sort="{year}{overall:04d}">{year} {slot}</td>'
-                f'<td class="dual-val" data-sort="{rank}" data-uo="{rank}/{cls_size}" data-starter="{rank_s}/{cls_size}" data-proj-uo="{rank_p}/{cls_size}" data-proj-starter="{rank_p}/{cls_size}" data-uo-sort="{rank}" data-starter-sort="{rank_s}" data-proj-uo-sort="{rank_p}" data-proj-starter-sort="{rank_p}">{rank}/{cls_size}</td>'
+                f'<td class="dual-val" data-sort="{rank}" data-uo="{rank}/{cls_size}" data-starter="{rank_s}/{cls_size}" data-proj-uo="{rank_p}/{cls_size}" data-proj-starter="{rank_ps}/{cls_size}" data-uo-sort="{rank}" data-starter-sort="{rank_s}" data-proj-uo-sort="{rank_p}" data-proj-starter-sort="{rank_ps}">{rank}/{cls_size}</td>'
                 f'<td class="dual-val" data-sort="{pos_rank}" data-uo="{pos_rank}/{pos_cls_size}" data-starter="{pos_rank_s}/{pos_cls_size}" data-proj-uo="{pos_rank}/{pos_cls_size}" data-proj-starter="{pos_rank_s}/{pos_cls_size}" data-uo-sort="{pos_rank}" data-starter-sort="{pos_rank_s}" data-proj-uo-sort="{pos_rank}" data-proj-starter-sort="{pos_rank_s}">{pos_rank}/{pos_cls_size}</td>'
-                f'<td class="dual-val" data-sort="{br_sort}" data-uo="{br_str}" data-starter="{br_str_s}" data-proj-uo="{br_str_p}" data-proj-starter="{br_str_p}" data-uo-sort="{br_sort}" data-starter-sort="{br_sort_s}" data-proj-uo-sort="{br_sort_p}" data-proj-starter-sort="{br_sort_p}" title="{br_tip}"><span class="radp-cell" data-radp="{br_sort}">{br_str}</span></td>'
-                f'<td class="dual-val" data-sort="{grade_sort}" data-uo="{grade_str}" data-starter="{grade_str_s}" data-proj-uo="{grade_str_p}" data-proj-starter="{grade_str_p}" data-uo-sort="{grade_sort}" data-starter-sort="{grade_sort_s}" data-proj-uo-sort="{grade_sort_p}" data-proj-starter-sort="{grade_sort_p}" title="{grade_tip}"><span class="radp-cell" data-radp="{grade_sort}">{grade_str}</span></td>'
+                f'<td class="dual-val" data-sort="{br_sort}" data-uo="{br_str}" data-starter="{br_str_s}" data-proj-uo="{br_str_p}" data-proj-starter="{br_str_ps}" data-uo-sort="{br_sort}" data-starter-sort="{br_sort_s}" data-proj-uo-sort="{br_sort_p}" data-proj-starter-sort="{br_sort_ps}" title="{br_tip}"><span class="radp-cell" data-radp="{br_sort}">{br_str}</span></td>'
+                f'<td class="dual-val" data-sort="{grade_sort}" data-uo="{grade_str}" data-starter="{grade_str_s}" data-proj-uo="{grade_str_p}" data-proj-starter="{grade_str_ps}" data-uo-sort="{grade_sort}" data-starter-sort="{grade_sort_s}" data-proj-uo-sort="{grade_sort_p}" data-proj-starter-sort="{grade_sort_ps}" title="{grade_tip}"><span class="radp-cell" data-radp="{grade_sort}">{grade_str}</span></td>'
                 f'{miss_cell}'
-                f'<td class="dual-val" data-sort="{pgrade_sort}" data-uo="{pgrade_str}" data-starter="{pgrade_str_s}" data-proj-uo="{pgrade_str_p}" data-proj-starter="{pgrade_str_p}" data-uo-sort="{pgrade_sort}" data-starter-sort="{pgrade_sort_s}" data-proj-uo-sort="{pgrade_sort_p}" data-proj-starter-sort="{pgrade_sort_p}" title="{pgrade_tip}"><span class="radp-cell" data-radp="{pgrade_sort}">{pgrade_str}</span></td>'
+                f'<td class="dual-val" data-sort="{pgrade_sort}" data-uo="{pgrade_str}" data-starter="{pgrade_str_s}" data-proj-uo="{pgrade_str_p}" data-proj-starter="{pgrade_str_ps}" data-uo-sort="{pgrade_sort}" data-starter-sort="{pgrade_sort_s}" data-proj-uo-sort="{pgrade_sort_p}" data-proj-starter-sort="{pgrade_sort_ps}" title="{pgrade_tip}"><span class="radp-cell" data-radp="{pgrade_sort}">{pgrade_str}</span></td>'
                 f'{miss_pos_cell}'
                 f'<td class="dual-val" data-sort="{act_any:.1f}" data-uo="{act_any:,.1f}" data-starter="{act_any:,.1f}" data-proj-uo="{proj_any:,.1f}" data-proj-starter="{proj_starter:,.1f}" data-uo-sort="{act_any:.1f}" data-starter-sort="{act_any:.1f}" data-proj-uo-sort="{proj_any:.1f}" data-proj-starter-sort="{proj_starter:.1f}">{act_any:,.1f} <span class="pct-cell" data-pct="{starter_pct:.0f}">({starter_pct:.0f}%)</span></td>'
                 f'<td class="dual-val" data-sort="{opt_any:.1f}" data-uo="{opt_any:,.1f}" data-starter="{act_any:,.1f}" data-proj-uo="{proj_any:,.1f}" data-proj-starter="{proj_starter:,.1f}" data-uo-sort="{opt_any:.1f}" data-starter-sort="{act_any:.1f}" data-proj-uo-sort="{proj_any:.1f}" data-proj-starter-sort="{proj_starter:.1f}">{opt_any:,.1f} <span class="pct-cell" data-pct="{optimal_pct:.0f}">({optimal_pct:.0f}%)</span></td>'
@@ -1445,6 +1457,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             br_grades_p = [p["beat_rate_grade_proj"] for p in plist if p.get("beat_rate_grade_proj") is not None]
             gaps_p = [p.get("miss_gap_proj", 0) for p in plist if p.get("miss_gap_proj") is not None]
             gaps_pos_p = [p.get("miss_gap_pos_proj", 0) for p in plist if p.get("miss_gap_pos_proj") is not None]
+            grades_ps = [p["draft_grade_proj_starter"] for p in plist if p.get("draft_grade_proj_starter") is not None]
+            br_grades_ps = [p["beat_rate_grade_proj_starter"] for p in plist if p.get("beat_rate_grade_proj_starter") is not None]
+            gaps_ps = [p.get("miss_gap_proj_starter", 0) for p in plist if p.get("miss_gap_proj_starter") is not None]
+            gaps_pos_ps = [p.get("miss_gap_pos_proj_starter", 0) for p in plist if p.get("miss_gap_pos_proj_starter") is not None]
             has_any_picks = len(plist) > 0
             stats_rows.append({
                 "rid": rid,
@@ -1473,6 +1489,14 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
                 "mean_miss_p": round(statistics.mean(gaps_p), 1) if gaps_p else (0.0 if has_any_picks else None),
                 "median_miss_pos_p": round(_median(gaps_pos_p), 1) if gaps_pos_p else (0.0 if has_any_picks else None),
                 "mean_miss_pos_p": round(statistics.mean(gaps_pos_p), 1) if gaps_pos_p else (0.0 if has_any_picks else None),
+                "median_beat_rate_ps": round(_median(br_grades_ps), 1) if br_grades_ps else None,
+                "mean_beat_rate_ps": round(statistics.mean(br_grades_ps), 1) if br_grades_ps else None,
+                "median_grade_ps": round(_median(grades_ps), 1) if grades_ps else None,
+                "mean_grade_ps": round(statistics.mean(grades_ps), 1) if grades_ps else None,
+                "median_miss_ps": round(_median(gaps_ps), 1) if gaps_ps else (0.0 if has_any_picks else None),
+                "mean_miss_ps": round(statistics.mean(gaps_ps), 1) if gaps_ps else (0.0 if has_any_picks else None),
+                "median_miss_pos_ps": round(_median(gaps_pos_ps), 1) if gaps_pos_ps else (0.0 if has_any_picks else None),
+                "mean_miss_pos_ps": round(statistics.mean(gaps_pos_ps), 1) if gaps_pos_ps else (0.0 if has_any_picks else None),
                 "n_picks": len(plist),
             })
         return stats_rows
@@ -1491,7 +1515,8 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
 
     def _toggled_table_html(stats_list, median_key, mean_key, title, higher_better=True, tooltip="",
                             median_key_s=None, mean_key_s=None,
-                            median_key_p=None, mean_key_p=None):
+                            median_key_p=None, mean_key_p=None,
+                            median_key_ps=None, mean_key_ps=None):
         """Render a chart with Median/Mean toggle and dual UO/Starter/Proj canvases."""
         _stats_id_counter[0] += 1
         tid = f"stbl{_stats_id_counter[0]}"
@@ -1516,6 +1541,10 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         mnp = mean_key_p or mean_key
         med_l_p, med_v_p, med_h_p = _chart_data(mkp)
         mean_l_p, mean_v_p, mean_h_p = _chart_data(mnp)
+        mkps = median_key_ps or mkp
+        mnps = mean_key_ps or mnp
+        med_l_ps, med_v_ps, med_h_ps = _chart_data(mkps)
+        mean_l_ps, mean_v_ps, mean_h_ps = _chart_data(mnps)
 
         n = max(len(med_l), len(mean_l), 1)
         h = max(n * 32, 180)
@@ -1535,8 +1564,8 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
         _bar_init_calls.append(f'makeBarChart("{cid_mean_st}",{json.dumps(mean_l_s)},{json.dumps(mean_v_s)},{mean_h_s},"",{str(higher_better).lower()});')
         _bar_init_calls.append(f'makeBarChart("{cid_med_puo}",{json.dumps(med_l_p)},{json.dumps(med_v_p)},{med_h_p},"",{str(higher_better).lower()});')
         _bar_init_calls.append(f'makeBarChart("{cid_mean_puo}",{json.dumps(mean_l_p)},{json.dumps(mean_v_p)},{mean_h_p},"",{str(higher_better).lower()});')
-        _bar_init_calls.append(f'makeBarChart("{cid_med_pst}",{json.dumps(med_l_p)},{json.dumps(med_v_p)},{med_h_p},"",{str(higher_better).lower()});')
-        _bar_init_calls.append(f'makeBarChart("{cid_mean_pst}",{json.dumps(mean_l_p)},{json.dumps(mean_v_p)},{mean_h_p},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_med_pst}",{json.dumps(med_l_ps)},{json.dumps(med_v_ps)},{med_h_ps},"",{str(higher_better).lower()});')
+        _bar_init_calls.append(f'makeBarChart("{cid_mean_pst}",{json.dumps(mean_l_ps)},{json.dumps(mean_v_ps)},{mean_h_ps},"",{str(higher_better).lower()});')
         return f'''<div class="stats-panel">
 <div class="stats-header">
 <h4>{html_mod.escape(title)}{tip_html}</h4>
@@ -1562,19 +1591,23 @@ def render_roster_html(data: dict[str, Any], output_path: str) -> str:
             _toggled_table_html(stats_list, "median_beat_rate", "mean_beat_rate", "Value vs Available Picks", higher_better=True,
                 tooltip="Percentile-based grade (0-100). What fraction of available alternatives did each pick outperform? Min-max normalized. Higher = picked more winners.",
                 median_key_s="median_beat_rate_s", mean_key_s="mean_beat_rate_s",
-                median_key_p="median_beat_rate_p", mean_key_p="mean_beat_rate_p") +
+                median_key_p="median_beat_rate_p", mean_key_p="mean_beat_rate_p",
+                median_key_ps="median_beat_rate_ps", mean_key_ps="mean_beat_rate_ps") +
             _toggled_table_html(stats_list, "median_grade", "mean_grade", "Value Grade", higher_better=True,
                 tooltip="RADP-based grade (0-100). Combines percentile with closeness to the best available player. Higher means better drafting overall.",
                 median_key_s="median_grade_s", mean_key_s="mean_grade_s",
-                median_key_p="median_grade_p", mean_key_p="mean_grade_p") +
+                median_key_p="median_grade_p", mean_key_p="mean_grade_p",
+                median_key_ps="median_grade_ps", mean_key_ps="mean_grade_ps") +
             _toggled_table_html(stats_list, "median_miss", "mean_miss", "Pts Lost (Biggest Miss)", higher_better=False,
                 tooltip="Median/mean pts gap between each pick and the best available alternative. Lower means fewer points left on the table.",
                 median_key_s="median_miss_s", mean_key_s="mean_miss_s",
-                median_key_p="median_miss_p", mean_key_p="mean_miss_p") +
+                median_key_p="median_miss_p", mean_key_p="mean_miss_p",
+                median_key_ps="median_miss_ps", mean_key_ps="mean_miss_ps") +
             _toggled_table_html(stats_list, "median_miss_pos", "mean_miss_pos", "Pts Lost (Biggest Miss Pos)", higher_better=False,
                 tooltip="Same as Biggest Miss but only comparing same-position alternatives. Lower means fewer points left on the table at the position.",
                 median_key_s="median_miss_pos_s", mean_key_s="mean_miss_pos_s",
-                median_key_p="median_miss_pos_p", mean_key_p="mean_miss_pos_p")
+                median_key_p="median_miss_pos_p", mean_key_p="mean_miss_pos_p",
+                median_key_ps="median_miss_pos_ps", mean_key_ps="mean_miss_pos_ps")
         )
 
     stats_sections = f'<div class="stats-year-section" data-syear="all">{_stats_section(all_time_stats)}</div>\n'
@@ -2964,16 +2997,8 @@ RADP = {radp_display}. Grade (min-max normalized) = <strong>{grade:.1f}</strong>
   .help-modal .close-btn {{ position: absolute; top: 12px; right: 16px; background: none; border: none;
                             font-size: 20px; cursor: pointer; color: #888; }}
   .help-modal .close-btn:hover {{ color: #333; }}
-  .sync-widget {{ position: absolute; top: 50%; right: 20px; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; }}
-  .sync-btn {{ background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff;
-               padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
-               display: flex; align-items: center; gap: 5px; transition: all 0.2s; }}
-  .sync-btn:hover {{ background: rgba(255,255,255,0.25); }}
-  .sync-btn:disabled {{ opacity: 0.6; cursor: not-allowed; }}
-  .sync-btn.syncing .sync-icon {{ animation: spin 1s linear infinite; display: inline-block; }}
-  @keyframes spin {{ from {{ transform: rotate(0deg); }} to {{ transform: rotate(360deg); }} }}
-  .sync-status {{ font-size: 11px; color: rgba(255,255,255,0.7); white-space: nowrap; }}
-  .sync-status.error {{ color: #ff6b6b; }}
+  .last-updated {{ position: absolute; top: 50%; right: 20px; transform: translateY(-50%);
+                   font-size: 11px; color: rgba(255,255,255,0.5); white-space: nowrap; }}
   .header {{ position: relative; }}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
@@ -2996,22 +3021,17 @@ RADP = {radp_display}. Grade (min-max normalized) = <strong>{grade:.1f}</strong>
   <div class="help-modal">
     <button class="close-btn" onclick="document.getElementById('helpModal').classList.remove('active')">&times;</button>
     <h3>Scoring Modes</h3>
-    <p class="mode-desc"><span class="mode-label">Universal Optimal (UO)</span> &mdash; Credits each player with the points they would earn if placed into the best possible lineup slot across all teams. Measures raw player value regardless of your roster construction.</p>
-    <p class="mode-desc"><span class="mode-label">Starter</span> &mdash; Only counts points when the player was actually in your starting lineup. Reflects real-world production that counted toward your record.</p>
+    <p class="mode-desc"><span class="mode-label">Universal Optimal (UO)</span> &mdash; Averages each player&rsquo;s weekly points across all teams, crediting them with the best possible lineup slot they could have filled. Measures raw player value independent of which roster they were on.</p>
+    <p class="mode-desc"><span class="mode-label">Starter</span> &mdash; Only counts points in weeks the player was in a manager&rsquo;s starting lineup. Reflects the real production that counted toward each team&rsquo;s record.</p>
     <h3>Source Modes</h3>
     <p class="mode-desc"><span class="mode-label">Actual</span> &mdash; Uses real, scored fantasy points from completed games.</p>
-    <p class="mode-desc"><span class="mode-label">Projected</span> &mdash; Uses pre-game projected points. Shows what <em>should</em> have happened based on projections, useful for evaluating process over results.</p>
+    <p class="mode-desc"><span class="mode-label">Projected</span> &mdash; Uses Sleeper&rsquo;s pre-game projected points instead of actual scores.</p>
   </div>
 </div>
 <div class="header">
     <h1>{franchise}</h1>
     <div class="meta">{n_current} rostered · {n_former} former · {len(draft_players)} draft picks · {len(my_trades)} trades · {len(my_waivers)} waiver adds</div>
-    <div class="sync-widget">
-      <button class="sync-btn" id="syncBtn" onclick="doSync()" title="Pull latest data from Sleeper and regenerate all pages">
-        <span class="sync-icon" id="syncIcon">&#x21bb;</span> Sync
-      </button>
-      <span class="sync-status" id="syncStatus"></span>
-    </div>
+    <div class="last-updated">Updated {datetime.now().strftime('%b %d, %Y %I:%M %p')}</div>
 </div>
 <div class="nav">
   <a href="index.html">&larr; All Managers</a>
@@ -3832,66 +3852,6 @@ document.querySelectorAll('.pct-cell').forEach(function(el) {{
   }}
 }})();
 
-// ── Sync button ──
-function _fmtAgo(ts) {{
-  if (!ts) return '';
-  var d = Math.floor((Date.now() / 1000) - ts);
-  if (d < 60) return 'just now';
-  if (d < 3600) return Math.floor(d / 60) + 'm ago';
-  if (d < 86400) return Math.floor(d / 3600) + 'h ago';
-  return new Date(ts * 1000).toLocaleDateString();
-}}
-var _syncPoll = null;
-var _syncStart = 0;
-function _syncElapsed() {{
-  var secs = Math.floor((Date.now() - _syncStart) / 1000);
-  return secs < 60 ? secs + 's' : Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
-}}
-function doSync() {{
-  var btn = document.getElementById('syncBtn');
-  var status = document.getElementById('syncStatus');
-  btn.disabled = true;
-  btn.classList.add('syncing');
-  _syncStart = Date.now();
-  status.textContent = 'Syncing... (usually ~1 min)';
-  status.classList.remove('error');
-  fetch('/api/sync', {{ method: 'POST' }}).then(function(r) {{ return r.json(); }}).then(function(d) {{
-    if (!d.ok) {{ status.textContent = d.message; btn.disabled = false; btn.classList.remove('syncing'); return; }}
-    _syncPoll = setInterval(function() {{
-      fetch('/api/sync-status').then(function(r) {{ return r.json(); }}).then(function(s) {{
-        if (s.running) {{ status.textContent = 'Syncing... ' + _syncElapsed(); return; }}
-        clearInterval(_syncPoll);
-        btn.disabled = false;
-        btn.classList.remove('syncing');
-        if (s.last_error) {{
-          status.textContent = 'Error';
-          status.classList.add('error');
-          status.title = s.last_error;
-        }} else {{
-          status.textContent = 'Synced ' + _fmtAgo(s.last_sync);
-          setTimeout(function() {{ window.location.reload(); }}, 500);
-        }}
-      }});
-    }}, 2000);
-  }}).catch(function(e) {{
-    status.textContent = 'Server not running';
-    status.classList.add('error');
-    btn.disabled = false;
-    btn.classList.remove('syncing');
-  }});
-}}
-// Check initial sync status
-(function() {{
-  fetch('/api/sync-status').then(function(r) {{ return r.json(); }}).then(function(s) {{
-    var status = document.getElementById('syncStatus');
-    if (s.last_sync) status.textContent = 'Synced ' + _fmtAgo(s.last_sync);
-    if (s.running) {{
-      document.getElementById('syncBtn').disabled = true;
-      document.getElementById('syncBtn').classList.add('syncing');
-      status.textContent = 'Syncing...';
-    }}
-  }}).catch(function() {{}});
-}})();
 </script>
 </body>
 </html>"""
@@ -3925,89 +3885,16 @@ def render_index(franchises: dict[int, Any], output_dir: str) -> str:
   li {{ margin: 8px 0; }}
   a {{ color: #4A90D9; text-decoration: none; font-weight: 600; font-size: 16px; }}
   a:hover {{ text-decoration: underline; }}
-  .sync-row {{ display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }}
-  .sync-btn {{ background: #4A90D9; border: none; color: #fff; padding: 8px 16px; border-radius: 6px;
-               cursor: pointer; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 5px; }}
-  .sync-btn:hover {{ background: #3a7bc8; }}
-  .sync-btn:disabled {{ opacity: 0.6; cursor: not-allowed; }}
-  .sync-btn.syncing .sync-icon {{ animation: spin 1s linear infinite; display: inline-block; }}
-  @keyframes spin {{ from {{ transform: rotate(0deg); }} to {{ transform: rotate(360deg); }} }}
-  .sync-status {{ font-size: 12px; color: #666; }}
-  .sync-status.error {{ color: #e74c3c; }}
+  .last-updated {{ font-size: 12px; color: #888; margin-bottom: 16px; }}
 </style>
 </head>
 <body>
 <h1>Fantasy League Dashboard</h1>
-<div class="sync-row">
-  <button class="sync-btn" id="syncBtn" onclick="doSync()" title="Pull latest data from Sleeper and regenerate all pages">
-    <span class="sync-icon" id="syncIcon">&#x21bb;</span> Sync
-  </button>
-  <span class="sync-status" id="syncStatus"></span>
-</div>
+<div class="last-updated">Updated {datetime.now().strftime('%b %d, %Y %I:%M %p')}</div>
 <p>Roster history, lineup efficiency, draft grades, trade &amp; waiver analysis, and projected vs actual breakdowns for each manager.</p>
 <ul>
 {links}
 </ul>
-<script>
-function _fmtAgo(ts) {{
-  if (!ts) return '';
-  var d = Math.floor((Date.now() / 1000) - ts);
-  if (d < 60) return 'just now';
-  if (d < 3600) return Math.floor(d / 60) + 'm ago';
-  if (d < 86400) return Math.floor(d / 3600) + 'h ago';
-  return new Date(ts * 1000).toLocaleDateString();
-}}
-var _syncPoll = null;
-var _syncStart = 0;
-function _syncElapsed() {{
-  var secs = Math.floor((Date.now() - _syncStart) / 1000);
-  return secs < 60 ? secs + 's' : Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
-}}
-function doSync() {{
-  var btn = document.getElementById('syncBtn');
-  var status = document.getElementById('syncStatus');
-  btn.disabled = true;
-  btn.classList.add('syncing');
-  _syncStart = Date.now();
-  status.textContent = 'Syncing... (usually ~1 min)';
-  status.classList.remove('error');
-  fetch('/api/sync', {{ method: 'POST' }}).then(function(r) {{ return r.json(); }}).then(function(d) {{
-    if (!d.ok) {{ status.textContent = d.message; btn.disabled = false; btn.classList.remove('syncing'); return; }}
-    _syncPoll = setInterval(function() {{
-      fetch('/api/sync-status').then(function(r) {{ return r.json(); }}).then(function(s) {{
-        if (s.running) {{ status.textContent = 'Syncing... ' + _syncElapsed(); return; }}
-        clearInterval(_syncPoll);
-        btn.disabled = false;
-        btn.classList.remove('syncing');
-        if (s.last_error) {{
-          status.textContent = 'Error';
-          status.classList.add('error');
-          status.title = s.last_error;
-        }} else {{
-          status.textContent = 'Synced ' + _fmtAgo(s.last_sync);
-          setTimeout(function() {{ window.location.reload(); }}, 500);
-        }}
-      }});
-    }}, 2000);
-  }}).catch(function(e) {{
-    status.textContent = 'Server not running';
-    status.classList.add('error');
-    btn.disabled = false;
-    btn.classList.remove('syncing');
-  }});
-}}
-(function() {{
-  fetch('/api/sync-status').then(function(r) {{ return r.json(); }}).then(function(s) {{
-    var status = document.getElementById('syncStatus');
-    if (s.last_sync) status.textContent = 'Synced ' + _fmtAgo(s.last_sync);
-    if (s.running) {{
-      document.getElementById('syncBtn').disabled = true;
-      document.getElementById('syncBtn').classList.add('syncing');
-      status.textContent = 'Syncing...';
-    }}
-  }}).catch(function() {{}});
-}})();
-</script>
 </body>
 </html>"""
 

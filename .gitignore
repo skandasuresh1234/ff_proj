@@ -1,6 +1,5 @@
 __pycache__/
 *.pyc
 data/cache/
-data/roster_graphs/
 data/snapshot.json
 .venv/
